@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guard .gitignore vs .kiro",
+      "description": "When Kiro's agent saves .gitignore, fail if it hides anything in .kiro (specs, steering and hooks must stay in git).",
+      "trigger": "PostFileSave",
+      "matcher": "\\.gitignore$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/guard-kiro.mjs"
+      },
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@ectoflow/power",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Kiro Power: stdio MCP server with 3 tools on @ectoflow/core",
+  "scripts": {
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node20 --outfile=server/ectoflow-mcp.mjs --log-level=warning",
+    "samples": "esbuild scripts/make-samples.ts --bundle --platform=node --format=esm --outfile=.tmp-samples.mjs --log-level=warning && node .tmp-samples.mjs && node -e \"require('fs').unlinkSync('.tmp-samples.mjs')\"",
+    "test": "vitest run"
+  },
+  "dependencies": { "@ectoflow/core": "*", "@modelcontextprotocol/sdk": "^1.32.2", "zod": "^3.25.0" },
+  "devDependencies": { "esbuild": "^0.21.5" }
+}

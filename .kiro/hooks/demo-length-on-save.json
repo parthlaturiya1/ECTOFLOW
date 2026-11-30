@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Demo length check when the agent saves",
+      "description": "When Kiro's agent saves a demo script, run the demo tests: sorted, within 40 s, replay equals live state.",
+      "trigger": "PostFileSave",
+      "matcher": "apps/.*src/demo[^/]*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm test -- apps/spectral-fleet/test/app.test.ts -t \"fits in 40 s\""
+      },
+      "enabled": true
+    }
+  ]
+}

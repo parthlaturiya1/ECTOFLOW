@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>Phantasm Synth - EctoFlow spectral synthesizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<a class="skip" href="#pad">Skip to the seance pad</a>
+<header class="top">
+  <div class="brand"><span class="ghost" aria-hidden="true">&#128123;</span><div><h1>PHANTASM SYNTH</h1><p>A synthesizer whose every touch is a verifiable event</p></div></div>
+  <div class="controls">
+    <button id="wakeBtn" class="wakepill" aria-pressed="false"><span id="wakeIcon" aria-hidden="true">&#128263;</span> <span id="wakeTxt">Tap to wake the ghosts</span></button>
+    <div class="presets" role="group" aria-label="Spooky sounds" id="presets"></div>
+    <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Master volume" /></label>
+    <button id="demo" class="ghostbtn">Play 30 s demo</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="left" aria-label="Instrument">
+    <div id="pad" class="pad" tabindex="0" role="application"
+         aria-label="Seance pad. Left to right is pitch, bottom to top opens the filter. Use arrow keys to play.">
+      <canvas id="fx"></canvas>
+      <div id="orb" class="orb" aria-hidden="true"></div>
+      <span class="axis x" aria-hidden="true">pitch</span><span class="axis y" aria-hidden="true">filter</span>
+      <div id="padState" class="padstate" aria-hidden="true"></div>
+    </div>
+    <div id="keys" class="keys" role="group" aria-label="Keyboard. Computer keys Z to I also play notes."></div>
+    <p id="caption" class="caption" role="status" aria-live="polite">Drag on the pad, press keys Z X C V, or tap the keys.</p>
+    <div id="knobs" class="knobs"></div>
+  </section>
+
+  <aside class="side" aria-label="Session log">
+    <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain intact</strong><small id="badgeSub"></small></div></div>
+    <div class="head"><b>Head</b><code id="head"></code><small id="count"></small></div>
+    <div id="chain" class="chain" aria-hidden="true"></div>
+    <div class="timeline">
+      <label for="slider">Scrub the session</label>
+      <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-describedby="sliderVal" />
+      <output id="sliderVal">live</output>
+    </div>
+    <div class="actions">
+      <button id="replay" class="ghostbtn">Replay session</button>
+      <button id="live" class="ghostbtn">Back to live</button>
+      <button id="tamper" class="ghostbtn danger">Tamper test</button>
+      <button id="export" class="ghostbtn gold">Export Halloween Soundscape Preset (.json)</button>
+      <label class="ghostbtn filebtn">Import preset<input id="import" type="file" accept=".json,application/json" /></label>
+    </div>
+    <div id="kchips"></div>
+    <p class="small">Hash-chained and tamper-evident, not signed.</p>
+    <p id="msg" class="msg" role="alert"></p>
+    <h2>Preset provenance</h2>
+    <ol id="prov" class="prov"></ol>
+  </aside>
+</main>
+<div id="kfoot"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

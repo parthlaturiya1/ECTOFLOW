@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test core when the agent saves",
+      "description": "Run the core tests when Kiro's agent saves a core source or test file.",
+      "trigger": "PostFileSave",
+      "matcher": "(packages/ectoflow-core/src/.*[^/]*\\.ts$|packages/ectoflow-core/test/.*[^/]*\\.ts$)",
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      },
+      "enabled": true
+    }
+  ]
+}

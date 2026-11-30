@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ectoflow",
+  "version": "0.1.0",
+  "description": "Check, merge and explain EctoFlow event logs with three MCP tools on the real kernel",
+  "author": { "name": "EctoFlow" },
+  "keywords": ["ectoflow", "event log", "hash chain", "tamper", "reconcile", "offline-first"],
+  "license": "MIT"
+}

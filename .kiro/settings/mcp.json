@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ectoflow": {
+      "command": "node",
+      "args": ["power/ectoflow-power/server/ectoflow-mcp.mjs"],
+      "env": { "ECTOFLOW_WORKSPACE_ROOT": "." },
+      "autoApprove": ["verify_log", "explain_head"]
+    }
+  }
+}

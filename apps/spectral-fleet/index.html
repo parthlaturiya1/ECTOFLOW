@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>Spectral Fleet · EctoFlow blackout crisis map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<a class="skip" href="#map">Skip to the map</a>
+<header class="top">
+  <div class="brand"><span class="ghost" aria-hidden="true">👻</span><div><h1>SPECTRAL FLEET</h1><p>EctoFlow · crisis map that survives a blackout</p></div></div>
+  <div class="controls" role="group" aria-label="Controls">
+    <div class="seg" role="radiogroup" aria-label="Act as device">
+      <button id="devHq" role="radio" aria-checked="true" class="hq">HQ</button>
+      <button id="devField" role="radio" aria-checked="false" class="fd">Field</button>
+    </div>
+    <button id="blackout" class="switch" role="switch" aria-checked="false"><span class="knob"></span><span class="lbl">Blackout</span></button>
+    <button id="demo" class="ghostbtn">▶ Play 40 s demo</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="mapcol" aria-label="Map">
+    <div class="stage" id="stage">
+      <canvas id="map" tabindex="0" role="application" aria-label="City map. Choose a vehicle, then press arrow keys to move it, or click a square."></canvas>
+      <div id="scrubTag" class="scrubtag" hidden>TIME TRAVEL</div>
+    </div>
+    <div id="nosig" class="nosig" aria-hidden="true">NO SIGNAL · HQ and Field are on their own</div>
+    <p id="caption" class="caption" role="status" aria-live="polite">Pick a vehicle, then click a square. Or press play.</p>
+    <div class="timeline">
+      <label for="slider">Timeline</label>
+      <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-describedby="sliderVal" />
+      <output id="sliderVal">live</output>
+      <button id="live" class="ghostbtn small">Live</button>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="Chain and orders">
+    <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain intact</strong><small id="badgeSub"></small></div></div>
+    <div class="heads">
+      <div class="head hq"><b>HQ</b><code id="headHq"></code><small id="cntHq"></small></div>
+      <div class="head fd"><b>Field</b><code id="headFd"></code><small id="cntFd"></small></div>
+      <p id="sync" class="sync"></p>
+    </div>
+    <div id="kchips"></div>
+    <h2>Dropped orders <span id="dropCount" class="pill">0</span></h2>
+    <ul id="dropped" class="dropped" aria-live="polite"><li class="empty">None yet. Merge after a blackout.</li></ul>
+    <h2>Fleet</h2>
+    <ul id="fleet" class="fleet"></ul>
+    <div class="actions">
+      <button id="tamper" class="danger">☠ Tamper with an event</button>
+      <button id="manifest" class="gold">⬇ Crisis Audit Manifest (.md)</button>
+      <button id="exportLog" class="ghostbtn small">Export log</button>
+      <label class="ghostbtn small filebtn">Import log<input id="importLog" type="file" accept=".json,application/json" /></label>
+    </div>
+    <p id="msg" class="msg" role="alert"></p>
+  </aside>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
