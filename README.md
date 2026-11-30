@@ -100,13 +100,13 @@ Short version. Hashes are from `git log` on this repo.
 
 | Spec requirement | Commit | Test |
 |---|---|---|
-| core R1 to R4 chain, verify, head | `eb6c3ed` | `core.test.ts` "tampering with any event breaks verify" |
-| core R5 to R8 reconcile | `eb6c3ed`, `284f47c` | `bugs.test.ts` A, B, F; `core.test.ts` "reconcile(a,b) equals reconcile(b,a)" |
-| core R9 to R14 reducer, store, parseLog | `10bb973` | `api.test.ts`, `reducer.test.ts` |
-| core R15 to R18 guards | `bd41276` | `guards.test.ts` |
-| fleet R1 to R8 | `9976b54`, `aa6508c` | `apps/spectral-fleet/test/app.test.ts` |
-| synth R1 to R8 | `e673e25`, `74cc80c` | `apps/phantasm-synth/test/synth.test.ts` |
-| power R1 to R11 | `7a4c49f` | `power/ectoflow-power/test/tools.test.ts`, `stdio.test.ts` |
+| core R1 to R4 chain, verify, head | `8f1f1ca` | `core.test.ts` "tampering with any event breaks verify" |
+| core R5 to R8 reconcile | `8f1f1ca`, `dc1c742` | `bugs.test.ts` A, B, F; `core.test.ts` "reconcile(a,b) equals reconcile(b,a)" |
+| core R9 to R14 reducer, store, parseLog | `3f4418d` | `api.test.ts`, `reducer.test.ts` |
+| core R15 to R18 guards | `0df3324` | `guards.test.ts` |
+| fleet R1 to R8 | `7392710`, `8db79f0` | `apps/spectral-fleet/test/app.test.ts` |
+| synth R1 to R8 | `586c2a1`, `c817a67` | `apps/phantasm-synth/test/synth.test.ts` |
+| power R1 to R11 | `d01b6c5` | `power/ectoflow-power/test/tools.test.ts`, `stdio.test.ts` |
 
 ## Hooks
 
