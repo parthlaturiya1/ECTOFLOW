@@ -4676,7 +4676,7 @@ var require_core = __commonJS({
       errorsText(errors = this.errors, { separator = ", ", dataVar = "data" } = {}) {
         if (!errors || errors.length === 0)
           return "No errors";
-        return errors.map((e) => `${dataVar}${e.instancePath} ${e.message}`).reduce((text, msg) => text + separator + msg);
+        return errors.map((e) => `${dataVar}${e.instancePath} ${e.message}`).reduce((text2, msg) => text2 + separator + msg);
       }
       $dataMetaSchema(metaSchema, keywordsJsonPointers) {
         const rules = this.RULES.all;
@@ -21899,7 +21899,12 @@ var LogError = class extends Error {
 };
 var isInt = (n) => typeof n === "number" && Number.isSafeInteger(n) && !Object.is(n, -0);
 var isHash = (s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
-var hex = (text) => bytesToHex(sha2562(utf8ToBytes(text)));
+var LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+var text = (s) => {
+  if (LONE.test(s)) throw new LogError("lone surrogate in string");
+  return JSON.stringify(s);
+};
+var hex = (text2) => bytesToHex(sha2562(utf8ToBytes(text2)));
 function canonical(v, depth = 0) {
   if (depth > 64) throw new LogError("too deep");
   if (Array.isArray(v)) {
@@ -21914,16 +21919,17 @@ function canonical(v, depth = 0) {
     const proto = Object.getPrototypeOf(v);
     if (proto !== Object.prototype && proto !== null) throw new LogError("not a plain object");
     const o = v;
-    return "{" + Object.keys(o).sort().map((k) => JSON.stringify(k) + ":" + canonical(o[k], depth + 1)).join(",") + "}";
+    return "{" + Object.keys(o).sort().map((k) => text(k) + ":" + canonical(o[k], depth + 1)).join(",") + "}";
   }
   if (typeof v === "number" && (!Number.isFinite(v) || Object.is(v, -0))) throw new LogError("bad number");
-  if (v === null || typeof v === "boolean" || typeof v === "number" || typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "string") return text(v);
+  if (v === null || typeof v === "boolean" || typeof v === "number") return JSON.stringify(v);
   throw new LogError("not JSON: " + typeof v);
 }
 function bodyKey(b) {
   if (!b || typeof b !== "object") throw new LogError("body is not an object");
   if (!isInt(b.ts) || b.ts < 0) throw new LogError("ts must be a non-negative integer");
-  if (typeof b.device !== "string" || typeof b.type !== "string") throw new LogError("device and type must be strings");
+  if (typeof b.device !== "string" || !b.device || typeof b.type !== "string") throw new LogError("device must be a non-empty string and type a string");
   if (b.nonce !== void 0 && typeof b.nonce !== "string") throw new LogError("nonce must be a string");
   if (!b.payload || typeof b.payload !== "object" || Array.isArray(b.payload)) throw new LogError("payload must be an object");
   const k = { ts: b.ts, device: b.device, type: b.type, payload: b.payload };
