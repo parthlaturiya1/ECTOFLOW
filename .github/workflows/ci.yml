@@ -1,0 +1,36 @@
+﻿name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build -w apps/spectral-fleet
+      - run: npm run build -w apps/phantasm-synth
+      - run: node scripts/check-app-imports.mjs
+      - run: node scripts/guard-kiro.mjs
+      # The committed power bundle must be what the source builds to.
+      - name: Power bundle is current
+        run: |
+          npm run build -w @ectoflow/power
+          git diff --exit-code -- power/ectoflow-power/server/ectoflow-mcp.mjs
+      # Browser smoke: Chrome is preinstalled on ubuntu-latest. Not yet seen to run on GitHub,
+      # so it reports but does not block (remove continue-on-error once it has passed there).
+      - name: Browser smoke
+        if: matrix.node == 22
+        continue-on-error: true
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run smoke
