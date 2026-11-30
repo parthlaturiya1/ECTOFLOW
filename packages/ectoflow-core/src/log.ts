@@ -11,11 +11,20 @@ const isInt = (n: unknown): n is number => typeof n === "number" && Number.isSaf
 const isHash = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
 const hex = (text: string) => bytesToHex(sha256(utf8ToBytes(text)));
 
-/** JSON with sorted keys. Throws LogError on undefined, NaN, Infinity, -0, functions, bigint, symbols, cycles. */
+/** JSON with sorted keys. Throws LogError on undefined, NaN, Infinity, -0, functions, bigint, symbols, cycles, array holes, and non-plain objects (Date, Map, class instances). */
 export function canonical(v: Json, depth = 0): string {
   if (depth > 64) throw new LogError("too deep");
-  if (Array.isArray(v)) return "[" + v.map((x) => canonical(x, depth + 1)).join(",") + "]";
+  if (Array.isArray(v)) {
+    const parts: string[] = [];
+    for (let i = 0; i < v.length; i++) {
+      if (!(i in v)) throw new LogError("array hole");
+      parts.push(canonical(v[i], depth + 1));
+    }
+    return "[" + parts.join(",") + "]";
+  }
   if (v !== null && typeof v === "object") {
+    const proto = Object.getPrototypeOf(v);
+    if (proto !== Object.prototype && proto !== null) throw new LogError("not a plain object");
     const o = v as { [k: string]: Json };
     return "{" + Object.keys(o).sort().map((k) => JSON.stringify(k) + ":" + canonical(o[k], depth + 1)).join(",") + "}";
   }
@@ -47,7 +56,16 @@ export const link = (seq: number, prev: string, id: string) => hex(`${seq}|${pre
 export function nextEvent(seq: number, prev: string, body: EventBody): ChainedEvent {
   const key = bodyKey(body);
   const id = hex(key);
-  return { ...JSON.parse(key), seq, id, prev, hash: link(seq, prev, id) };
+  return deepFreeze({ ...JSON.parse(key), seq, id, prev, hash: link(seq, prev, id) });
+}
+
+/** Freeze an event and everything inside it. Events are history: nobody edits them. */
+export function deepFreeze<T>(v: T): T {
+  if (v !== null && typeof v === "object" && !Object.isFrozen(v)) {
+    Object.freeze(v);
+    for (const x of Object.values(v)) deepFreeze(x);
+  }
+  return v;
 }
 
 /** Last hash of the log. GENESIS for an empty log. Publish it to prove "this is the whole log". */

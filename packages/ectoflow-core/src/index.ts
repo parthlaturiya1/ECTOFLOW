@@ -2,6 +2,7 @@ export { append, appendAll, verify, head, eventId, canonical, GENESIS, LogError 
 export { replay, replayUntil, snapshot, replayFrom } from "./replay";
 export { reconcile } from "./reconcile";
 export { createStore } from "./store";
+export { KERNEL_INFO } from "./info";
 export { parseLog, serialize } from "./parse";
 export { gridReducer, createGrid } from "./grid";
 export type { Checkpoint } from "./replay";
