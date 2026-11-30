@@ -1,11 +1,23 @@
 # EctoFlow
 
-One tiny kernel, two very different apps. Built for Kiroween 2026, Skeleton Crew track.
+[![ci](https://github.com/parthlaturiya1/ECTOFLOW/actions/workflows/ci.yml/badge.svg)](https://github.com/parthlaturiya1/ECTOFLOW/actions/workflows/ci.yml)
 
-- **What it is:** a zero-DOM TypeScript kernel that keeps app state as a SHA-256 hash-chained event log. Two devices can work offline and merge later into one deterministic log.
-- **What it proves:** a blackout crisis map and a WebAudio synth run on the same 406-line kernel. Neither app edits it.
-- **What it is not:** the log is **hash-chained and tamper-evident, not signed.** It shows that a log was changed. It does not prove who wrote it.
+**The blackout story.** A storm cuts the power. HQ and a field crew can no longer talk. Each keeps sending trucks and writing orders. When the line comes back, the two records disagree. Who is right? EctoFlow keeps both as hash-chained logs, merges them into one order that is the same on both sides, and shows every order it had to refuse, with the reason.
 
+**One kernel, two apps.** The same 413-line kernel (`packages/ectoflow-core`, no DOM, no Node) runs a blackout crisis map (`apps/spectral-fleet`) and a WebAudio ghost synth (`apps/phantasm-synth`). Neither app edits the kernel; a guard fails the build if they do (`scripts/check-app-imports.mjs`, a Kiro hook, and CI).
+
+**Why this is not git or a CRDT.**
+- Each app brings a typed reducer `(state, event) => state`. The kernel never learns what a truck or a knob is.
+- Orders a reducer refuses are not lost silently: they come back with a reason ("Dropped orders" in the map).
+- Every event is chained by SHA-256, so any edit shows up in `verify`. This is **tamper-evident, not signed**: it shows a log was changed, not who wrote it.
+- The clock rule: merge order is by `ts`, then device, then `seq`. A device with a wrong clock can reorder its own events. This is written down and tested, not hidden.
+
+## Live demo
+
+| App | Link |
+|---|---|
+| Spectral Fleet (blackout map) | LIVE_FLEET_URL (open `/?demo=blackout`) |
+| Phantasm Synth (ghost synth) | LIVE_SYNTH_URL (open `/?demo=synth`) |
 ## The track pitch: one kernel, two apps
 
 ```
@@ -41,8 +53,9 @@ Both pages show a footer with the kernel version and chips that light up when a 
 Needs Node 20 or newer. The same commands work on Windows, Mac and Linux. (On Windows PowerShell with scripts disabled, write `npm.cmd` instead of `npm`.)
 
 ```
-npm install
+npm ci
 npm test                      # all tests, whole repo
+npm run smoke                 # builds both apps, drives installed Chrome (set CHROME_PATH if not found)
 npm run typecheck             # tsc --noEmit
 node scripts/check-app-imports.mjs   # apps import only the core index
 node scripts/guard-kiro.mjs          # .gitignore must not hide .kiro
@@ -55,7 +68,7 @@ npm run build -w @ectoflow/power     # rebuilds power/ectoflow-power/server/ecto
 
 Browser smoke scripts (build the app, serve it and drive an installed Chrome; see `docs/B7-REPORT.md` and `docs/B8-REPORT.md`): `npm run smoke -w apps/spectral-fleet`, `npm run smoke -w apps/phantasm-synth`.
 
-Measured on 2026-11-30: 79 tests in 10 files pass. Build sizes: spectral-fleet JS 26.6 kB (11.2 kB gzip), phantasm-synth JS 28.1 kB (11.7 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 766 KB (SDK and kernel inside).
+Measured on 2026-11-30: 83 tests in 11 files pass. Build sizes: spectral-fleet JS 26.6 kB (11.2 kB gzip), phantasm-synth JS 28.1 kB (11.7 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 766 KB (SDK and kernel inside).
 
 ## The Kiro Power and its 3 tools
 
@@ -115,7 +128,7 @@ Hook commands say `npm test`, not `npm.cmd`, so they run on Windows, Mac and Lin
 - **Checkpoint state is trusted.** `replayFrom` checks that the checkpoint matches the log, not that its state is right.
 - **Audio unheard.** The synth was never listened to by a person. Tests cover the pure parameter-to-sound map only, not real WebAudio output.
 - **Power not loaded in the IDE.** The three tools are tested over stdio. Nobody has installed the Power in the real Kiro IDE yet (task 9 in `.kiro/specs/ectoflow-power/tasks.md`).
-- The committed power bundle is built by hand. Rebuild it after any change in `power/ectoflow-power/src`. No test checks that it is current.
+- The committed power bundle is built by hand (`npm run build -w @ectoflow/power`). The CI workflow rebuilds it and fails if it differs. That workflow has not yet run on GitHub.
 - No Lighthouse or axe run on the apps.
 - docs/hooks-v1.example.json follows the kiro.dev v1 schema but was not loaded into the IDE.
 
