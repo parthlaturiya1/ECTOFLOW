@@ -1,6 +1,12 @@
-export { append, verify, canonical, GENESIS, LogError } from "./log";
-export { createState, apply, replay } from "./state";
+export { append, appendAll, verify, head, eventId, canonical, GENESIS, LogError } from "./log";
+export { replay, replayUntil, snapshot, replayFrom } from "./replay";
 export { reconcile } from "./reconcile";
-export type {
-  Json, EventType, EventBody, ChainedEvent, Log, VerifyResult, Entity, GridState,
-} from "./types";
+export { createStore } from "./store";
+export { parseLog, serialize } from "./parse";
+export { gridReducer, createGrid } from "./grid";
+export type { Checkpoint } from "./replay";
+export type { ReconcileOptions } from "./reconcile";
+export type { Store } from "./store";
+export type { ParseResult } from "./parse";
+export type { Entity, GridState } from "./grid";
+export type { Json, EventBody, ChainedEvent, Log, VerifyResult, Reducer } from "./types";

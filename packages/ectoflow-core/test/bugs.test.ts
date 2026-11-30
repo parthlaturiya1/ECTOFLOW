@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { append, verify, reconcile, replay, canonical, type EventBody, type Log } from "../src/index";
+import { append, verify, reconcile, replay, gridReducer, createGrid, canonical, type EventBody, type Log } from "../src/index";
 
 const ev = (ts: number, device: string, type: string, payload: any, nonce?: string): EventBody =>
   ({ ts, device, type, payload, ...(nonce ? { nonce } : {}) }) as EventBody;
@@ -8,9 +8,9 @@ const build = (bs: EventBody[]): Log => bs.reduce<Log>(append, []);
 describe("J1 bugs", () => {
   it("A: same device, same ms keeps the writer's order", () => {
     const l = build([ev(5, "a", "spawn", { id: "g", x: 5, y: 5 }), ev(5, "a", "move", { id: "g", x: 2, y: 2 })]);
-    const m = reconcile(l, []);
+    const m = reconcile(l, []).log;
     expect(m.map((e) => e.type)).toEqual(["spawn", "move"]);
-    expect(replay(m, 8, 8).entities.g).toMatchObject({ x: 2, y: 2 });
+    expect(replay(m, gridReducer, createGrid(8, 8)).entities.g).toMatchObject({ x: 2, y: 2 });
   });
 
   it("B: reconcile refuses a tampered input", () => {
@@ -24,7 +24,7 @@ describe("J1 bugs", () => {
   it("D: ids like constructor, toString, __proto__ work", () => {
     for (const id of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
       const l = build([ev(1, "a", "spawn", { id, x: 1, y: 1 }), ev(2, "a", "move", { id, x: 3, y: 3 })]);
-      const s = replay(l, 8, 8);
+      const s = replay(l, gridReducer, createGrid(8, 8));
       expect(Object.keys(s.entities)).toEqual([id]);
       expect(Object.getOwnPropertyDescriptor(s.entities, id)?.value).toMatchObject({ x: 3, y: 3 });
     }
@@ -56,9 +56,9 @@ describe("J1 bugs", () => {
 
   it("F: equal bodies collapse; a nonce keeps two real equal events", () => {
     const x = ev(1, "a", "setState", { id: "g", state: "lit" });
-    expect(reconcile(build([x]), build([x])).length).toBe(1);
+    expect(reconcile(build([x]), build([x])).log.length).toBe(1);
     const n1 = ev(1, "a", "setState", { id: "g", state: "lit" }, "n1");
     const n2 = ev(1, "a", "setState", { id: "g", state: "lit" }, "n2");
-    expect(reconcile(build([n1, n2]), []).length).toBe(2);
+    expect(reconcile(build([n1, n2]), []).log.length).toBe(2);
   });
 });

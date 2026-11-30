@@ -1,6 +1,20 @@
-import type { EventBody, GridState, Log } from "./types";
+import type { EventBody, Reducer } from "./types";
 
-export function createState(width: number, height: number): GridState {
+/** EXAMPLE reducer: entities on a grid. The map app uses it. Apps can copy it or write their own. */
+export interface Entity {
+  id: string;
+  x: number;
+  y: number;
+  state: string;
+}
+
+export interface GridState {
+  width: number;
+  height: number;
+  entities: { [id: string]: Entity };
+}
+
+export function createGrid(width: number, height: number): GridState {
   return { width, height, entities: {} };
 }
 
@@ -10,8 +24,8 @@ function inside(s: GridState, x: unknown, y: unknown): boolean {
   return isInt(x) && isInt(y) && x >= 0 && y >= 0 && x < s.width && y < s.height;
 }
 
-/** Returns a new state. Invalid events change nothing, so replay never throws. */
-export function apply(s: GridState, e: EventBody): GridState {
+/** Returns a new state, or the SAME state object when it rejects the event. Never throws. */
+export const gridReducer: Reducer<GridState> = (s: GridState, e: EventBody): GridState => {
   const p = e.payload;
   const id = p.id;
   if (typeof id !== "string") return s;
@@ -38,8 +52,4 @@ export function apply(s: GridState, e: EventBody): GridState {
     default:
       return s;
   }
-}
-
-export function replay(log: Log, width: number, height: number): GridState {
-  return log.reduce<GridState>(apply, createState(width, height));
-}
+};

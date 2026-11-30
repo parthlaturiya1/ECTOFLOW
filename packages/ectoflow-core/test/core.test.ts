@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { append, verify, reconcile, replay, type EventBody, type Log } from "../src/index";
+import { append, verify, reconcile, replay, gridReducer, createGrid, type EventBody, type Log } from "../src/index";
 
 const cfg = { numRuns: 150 };
 const W = 8, H = 8;
@@ -49,7 +49,7 @@ describe("ectoflow-core", () => {
     fc.assert(
       fc.property(bodies, bodies, (x, y) => {
         const a = build(x), b = build(y);
-        return JSON.stringify(reconcile(a, b)) === JSON.stringify(reconcile(b, a));
+        return JSON.stringify(reconcile(a, b).log) === JSON.stringify(reconcile(b, a).log);
       }),
       cfg,
     );
@@ -58,9 +58,9 @@ describe("ectoflow-core", () => {
   it("reconcile result verifies, is sorted, and is idempotent", () => {
     fc.assert(
       fc.property(bodies, bodies, (x, y) => {
-        const r = reconcile(build(x), build(y));
+        const r = reconcile(build(x), build(y)).log;
         const sorted = r.every((e, i) => i === 0 || r[i - 1].ts < e.ts || (r[i - 1].ts === e.ts && r[i - 1].device <= e.device));
-        return verify(r).ok && sorted && JSON.stringify(reconcile(r, r)) === JSON.stringify(r);
+        return verify(r).ok && sorted && JSON.stringify(reconcile(r, r).log) === JSON.stringify(r);
       }),
       cfg,
     );
@@ -71,7 +71,7 @@ describe("ectoflow-core", () => {
       fc.property(bodies, (bs) => {
         const log = build(bs);
         const copy: Log = JSON.parse(JSON.stringify(log));
-        return JSON.stringify(replay(log, W, H)) === JSON.stringify(replay(copy, W, H));
+        return JSON.stringify(replay(log, gridReducer, createGrid(W, H))) === JSON.stringify(replay(copy, gridReducer, createGrid(W, H)));
       }),
       cfg,
     );
@@ -81,7 +81,7 @@ describe("ectoflow-core", () => {
     fc.assert(
       fc.property(bodies, bodies, (x, y) => {
         const a = build(x), b = build(y);
-        return JSON.stringify(replay(reconcile(a, b), W, H)) === JSON.stringify(replay(reconcile(b, a), W, H));
+        return JSON.stringify(replay(reconcile(a, b).log, gridReducer, createGrid(W, H))) === JSON.stringify(replay(reconcile(b, a).log, gridReducer, createGrid(W, H)));
       }),
       cfg,
     );
