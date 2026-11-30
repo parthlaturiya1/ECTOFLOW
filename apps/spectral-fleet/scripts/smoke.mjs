@@ -70,12 +70,12 @@ const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: e
 await send("Runtime.enable"); await send("Log.enable"); await send("Page.enable");
 
 if (shots) mkdirSync(shotsDir, { recursive: true });
-const sizes = [[390, 844, 2, true], [768, 1024, 1, true], [1280, 800, 1, false]];
+const sizes = [[390, 844, 2, true], [768, 1024, 1, true], [1280, 800, 1, false], [1366, 768, 1, false], [1920, 1080, 1, false]];
 for (const [w, h, dpr, mobile] of sizes) {
   errors = [];
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile });
   await send("Page.navigate", { url: base + "?demo=blackout" });
-  await sleep(shots ? 14_000 : 6_000);
+  await sleep(shots && (w === 390 || w === 1280) ? 12_500 : 6_000);
   const m = JSON.parse(await evaluate(`JSON.stringify({
     sw: document.documentElement.scrollWidth, iw: innerWidth,
     footer: document.querySelector(".kernel-footer")?.textContent ?? "",
@@ -85,19 +85,26 @@ for (const [w, h, dpr, mobile] of sizes) {
     headerH: document.querySelector("header.top").getBoundingClientRect().height,
     demoBtn: document.getElementById("demo").textContent,
     mapW: document.getElementById("map").getBoundingClientRect().width,
+    sh: document.documentElement.scrollHeight, ih: innerHeight,
+    exportBottom: document.getElementById("exportLog").getBoundingClientRect().bottom,
+    importBottom: document.querySelector(".filebtn").getBoundingClientRect().bottom,
+    small: [...document.querySelectorAll("button, .filebtn, input[type=range]")].map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className || e.tagName, Math.round(r.width), Math.round(r.height)]; }).filter(([, a, b]) => a < 40 || b < 40),
   })`));
   const tag = `${w}x${h}`;
   check(m.sw <= m.iw, `${tag}: no sideways scroll (scrollWidth ${m.sw} <= ${m.iw})`);
   check(/^powered by @ectoflow\/core v\d+\.\d+\.\d+ · head [0-9a-f]{8}…[0-9a-f]{6} · \d+ events$/.test(m.footer), `${tag}: footer "${m.footer}"`);
   check(m.chips.join(",") === "reconcile,verify,replayUntil,parseLog", `${tag}: kernel chips`);
   check(m.nosigTop >= m.stageBottom, `${tag}: NO SIGNAL banner is below the map`);
+  if (w <= 900) check(m.small.length === 0, `${tag}: every control is at least 40x40 ${JSON.stringify(m.small)}`);
+  else { check(m.sh <= m.ih, `${tag}: no vertical scroll (page ${m.sh} px <= ${m.ih})`); check(m.exportBottom <= m.ih && m.importBottom <= m.ih, `${tag}: Export and Import above the fold (${Math.round(m.exportBottom)}, ${Math.round(m.importBottom)} <= ${m.ih})`); }
   check(w > 600 || m.headerH < 150, `${tag}: header height ${Math.round(m.headerH)} px (2 rows at most)`);
-  if (shots) {
+  if (shots && (w === 390 || w === 1280)) {
     const png = (await send("Page.captureScreenshot", { format: "png" })).data;
     writeFileSync(join(shotsDir, `fleet-${w}-blackout.png`), Buffer.from(png, "base64"));
-    await sleep(15_000); // after reconnect: dropped orders with reasons
+    await sleep(17_500); // ~30 s: after reconnect: dropped orders with reasons
     const png2 = (await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data;
     writeFileSync(join(shotsDir, `fleet-${w}-merged.png`), Buffer.from(png2, "base64"));
+    if (w > 900) { const late = JSON.parse(await evaluate(`JSON.stringify({sh: document.documentElement.scrollHeight, ih: innerHeight})`)); check(late.sh <= late.ih, `${tag}: merged state, no vertical scroll (page ${late.sh} px <= ${late.ih})`); }
     const why = await evaluate(`[...document.querySelectorAll(".dropped .why")].map(e => e.textContent).join(" | ")`);
     check(/Why: (road closed|square taken)/.test(why), `${tag}: dropped order reasons: ${why}`);
   }

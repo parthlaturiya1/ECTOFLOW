@@ -64,7 +64,7 @@ function refresh() {
   $("headHq").textContent = short(eng.head("hq")); $("headHq").title = eng.head("hq");
   $("headFd").textContent = short(eng.head("field")); $("headFd").title = eng.head("field");
   $("cntHq").textContent = `${eng.logs.hq.length} ev`; $("cntFd").textContent = `${eng.logs.field.length} ev`;
-  $("sync").textContent = eng.blackout ? "Blackout: the two chains drift apart." : eng.diverged() ? "Chains differ." : "Same head on both devices: same log.";
+  $("sync").textContent = eng.blackout ? (eng.diverged() ? "Blackout: the two heads now differ. Each device wrote on its own." : "Blackout: no new events yet, so both heads still match.") : eng.diverged() ? "Chains differ." : "Same head on both devices: same log.";
   document.body.classList.toggle("dark", eng.blackout);
   $("blackout").setAttribute("aria-checked", String(eng.blackout));
   $("devHq").setAttribute("aria-checked", String(device === "hq"));

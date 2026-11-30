@@ -36,6 +36,18 @@ describe("demo script", () => {
     expect(Object.keys(r.state("hq").entities)).toHaveLength(5);
   });
 
+  it("heads match at blackout start, differ once both wrote while cut off, match after reconcile", () => {
+    const start = run(12000);
+    expect(start.blackout).toBe(true);
+    expect(start.head("hq")).toBe(start.head("field"));
+    const mid = run(18500); // HQ and Field have each written
+    expect(mid.logs.hq.length).toBeGreaterThan(start.logs.hq.length);
+    expect(mid.logs.field.length).toBeGreaterThan(start.logs.field.length);
+    expect(mid.head("hq")).not.toBe(mid.head("field"));
+    const merged = run(26000);
+    expect(merged.head("hq")).toBe(merged.head("field"));
+  });
+
   it("tamper turns verify red, restore turns it green", () => {
     const t = run(31500);
     expect(t.verify("hq").ok).toBe(false);

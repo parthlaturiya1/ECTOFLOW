@@ -80,4 +80,27 @@ code{font:12px ui-monospace,Consolas,monospace;color:#cbbff0;overflow:hidden;tex
   .nosig{font-size:11px;letter-spacing:.12em}.caption{font-size:15px}
 }
 @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side,.mapcol{min-width:0}.controls{width:100%}.brand p{display:none}}
+@media (min-width:901px){
+  .top{padding-top:8px;padding-bottom:8px}.ghost{font-size:28px}
+  .layout{padding-top:10px;padding-bottom:10px;gap:14px}
+  .stage{max-width:calc((100vh - 235px) * 16 / 9);margin-inline:auto;width:100%}
+  .caption{min-height:24px;margin:2px 2px 6px;font-size:16px}
+  .nosig{min-height:16px;margin-top:4px}
+  .side{gap:6px}.side h2{margin-top:2px}
+  .badge{padding:8px 12px}
+  .dropped{max-height:128px;overflow:auto}
+  .fleet{grid-template-columns:1fr 1fr}
+  .fleet button{padding:4px 8px;font-size:13px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;margin-top:2px}
+  .actions .danger,.actions .gold{grid-column:1/-1}
+  .actions .danger,.actions .gold{padding:7px 12px}
+  .kernel-footer{padding-top:8px}
+}
+@media (max-width:900px){
+  button,.ghostbtn,.gold,.danger,.small,.fleet button,.filebtn{min-height:40px;min-width:40px}
+  .filebtn{display:inline-flex;align-items:center;justify-content:center}
+  .seg button{min-height:40px}.switch{min-height:40px}
+  .timeline input{height:40px}
+  .actions .small{flex:1 1 40%}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
