@@ -3,7 +3,7 @@
   "hooks": [
     {
       "name": "Guard .gitignore vs .kiro",
-      "description": "When .gitignore is saved, fail if it hides anything in .kiro (specs, steering and hooks must stay in git).",
+      "description": "When Kiro's agent saves .gitignore, fail if it hides anything in .kiro (specs, steering and hooks must stay in git).",
       "trigger": "PostFileSave",
       "matcher": "\\.gitignore$",
       "action": {

@@ -2,8 +2,8 @@
   "version": "v1",
   "hooks": [
     {
-      "name": "Demo length check on save",
-      "description": "When a demo script is saved, run the demo tests: sorted, within 40 s, replay equals live state.",
+      "name": "Demo length check when the agent saves",
+      "description": "When Kiro's agent saves a demo script, run the demo tests: sorted, within 40 s, replay equals live state.",
       "trigger": "PostFileSave",
       "matcher": "apps/.*src/demo[^/]*\\.ts$",
       "action": {

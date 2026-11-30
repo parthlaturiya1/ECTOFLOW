@@ -20,3 +20,5 @@ Each row links a spec to the commits that built it and the tests that check it. 
 | steering and hooks | product, tech, structure, apps | `ee71069`, `0df3324` | docs: .kiro specs, steering, hook; docs(kiro): ... 3 hooks | `guards.test.ts` hook format test |
 
 Not covered by a test: spectral-fleet R5 (import refusal, only the smoke script touches it), phantasm-synth audio output (nobody listened), power task 9 (load in the real IDE).
+
+Note on hooks: the 4 hooks in .kiro/hooks/ (PostFileSave) fire when Kiro's agent saves a file, not on a manual save in the editor. To see one fire, ask Kiro to edit a file under its path.

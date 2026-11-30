@@ -3,7 +3,7 @@
   "hooks": [
     {
       "name": "Apps import only the core index",
-      "description": "When app code is saved, fail if it imports a deep core path or reaches into packages/.",
+      "description": "When Kiro's agent saves app code, fail if it imports a deep core path or reaches into packages/.",
       "trigger": "PostFileSave",
       "matcher": "(apps/.*[^/]*\\.ts$|apps/.*[^/]*\\.js$|apps/.*[^/]*\\.mjs$)",
       "action": {

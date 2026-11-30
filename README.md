@@ -88,7 +88,7 @@ Paths stay inside the workspace root (the repo folder, found by its `.kiro` or `
 |---|---|---|
 | Specs (EARS requirements, design, tasks) | One spec per part, with ticked tasks that name requirement ids, files and tests | `.kiro/specs/ectoflow-core/`, `.kiro/specs/spectral-fleet/`, `.kiro/specs/phantasm-synth/`, `.kiro/specs/ectoflow-power/` |
 | Steering | Rules that always load: product, tech, structure, and "apps never edit the kernel" | `.kiro/steering/product.md`, `tech.md`, `structure.md`, `apps.md` |
-| Hooks | 4 hooks on save: core tests, apps import only the core, `.gitignore` must not hide `.kiro`, demo length tests | `.kiro/hooks/*.json` (see "Hooks" below) |
+| Hooks | 4 hooks that run when Kiro's agent saves a file: core tests, apps import only the core, `.gitignore` must not hide `.kiro`, demo length tests | `.kiro/hooks/*.json` (see "Hooks" below) |
 | MCP | Workspace server entry with the two read-only tools auto-approved | `.kiro/settings/mcp.json` |
 | Power | Ships the MCP server, steering and a skill as one install | `power/ectoflow-power/POWER.md`, `plugin.json`, `mcp.json`, `steering/using-ectoflow-tools.md`, `skills/ectoflow-logs/SKILL.md` |
 
@@ -112,12 +112,14 @@ Short version. Hashes are from `git log` on this repo.
 
 The four hook files in `.kiro/hooks/` use the Kiro v1 JSON format (`version`, `hooks[]` with `name`, `trigger` `PostFileSave`, `matcher` regex, `action`). Schema: [kiro.dev hooks docs](https://kiro.dev/docs/hooks/).
 
-| Hook file | Fires when you save | Runs |
+| Hook file | Fires when Kiro's agent saves | Runs |
 |---|---|---|
 | `test-core-on-save.json` | `packages/ectoflow-core/src/**/*.ts`, `test/**/*.ts` | `npm test` |
 | `apps-import-core-index.json` | `apps/**/*.ts`, `*.js`, `*.mjs` | `node scripts/check-app-imports.mjs` |
 | `guard-gitignore.json` | `.gitignore` | `node scripts/guard-kiro.mjs` |
 | `demo-length-on-save.json` | `apps/**/src/demo*.ts` | the demo length test: sorted, fits in 40 s |
+
+A `PostFileSave` hook fires when Kiro's agent saves or modifies a file, not on a manual save in the editor ([source](https://kiro.dev/docs/ide/whats-new-v1/hooks/)). To see a hook fire, ask Kiro to edit a file under the matching path.
 
 Hook commands say `npm test`, not `npm.cmd`, so they run on Windows, Mac and Linux.
 
