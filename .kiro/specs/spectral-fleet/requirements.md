@@ -1,4 +1,4 @@
-# Requirements: spectral-fleet (crisis map, not built yet)
+# Requirements: spectral-fleet (blackout crisis map, built)
 
 - **R1** The app shall import only `@ectoflow/core` and bring its own map reducer (or `gridReducer`).
 - **R2** When a user moves a vehicle, the app shall `dispatch` a `move` event and redraw from the new state.

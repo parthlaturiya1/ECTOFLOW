@@ -1,4 +1,4 @@
-# Requirements: phantasm-synth (WebAudio synth, not built yet)
+# Requirements: phantasm-synth (WebAudio synth, built)
 
 - **R1** The app shall import only `@ectoflow/core` and bring its own reducer of float params and notes.
 - **R2** When a knob moves, the app shall `dispatch` a `param` event with a value from 0 to 1 and update the audio node from the new state.

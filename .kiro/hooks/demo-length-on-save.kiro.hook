@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Demo length check on save",
+  "description": "When a demo script is saved, run the demo tests: sorted, within 40 s, replay equals live state.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["apps/**/src/demo*.ts"] },
+  "then": { "type": "runCommand", "command": "npm test -- apps/spectral-fleet/test/app.test.ts -t \"fits in 40 s\"" }
+}
