@@ -68,7 +68,7 @@ npm run build -w @ectoflow/power     # rebuilds power/ectoflow-power/server/ecto
 
 Browser smoke scripts (build the app, serve it and drive an installed Chrome; see `docs/B7-REPORT.md` and `docs/B8-REPORT.md`): `npm run smoke -w apps/spectral-fleet`, `npm run smoke -w apps/phantasm-synth`.
 
-Measured on 2026-11-30: 83 tests in 11 files pass. Build sizes: spectral-fleet JS 26.6 kB (11.2 kB gzip), phantasm-synth JS 28.1 kB (11.7 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 766 KB (SDK and kernel inside).
+Measured on 2026-11-30: 89 tests in 11 files pass. Build sizes: spectral-fleet JS 26.9 kB (11.3 kB gzip), phantasm-synth JS 33.0 kB (13.5 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 767 KB (SDK and kernel inside).
 
 ## The Kiro Power and its 3 tools
 
