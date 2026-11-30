@@ -8,6 +8,7 @@ export class AudioEngine {
   private filter: BiquadFilterNode;
   private delay: DelayNode;
   private fb: GainNode;
+  private damp: BiquadFilterNode;
   private wet: GainNode;
   private dry: GainNode;
   private master: GainNode;
@@ -18,13 +19,13 @@ export class AudioEngine {
   constructor() {
     const ctx = (this.ctx = new AudioContext());
     this.filter = ctx.createBiquadFilter(); this.filter.type = "lowpass";
-    this.delay = ctx.createDelay(1); this.fb = ctx.createGain(); this.wet = ctx.createGain(); this.dry = ctx.createGain();
+    this.delay = ctx.createDelay(1); this.fb = ctx.createGain(); this.damp = ctx.createBiquadFilter(); this.damp.type = "lowpass"; this.damp.frequency.value = 2500; /* repeats fade into fog */ this.wet = ctx.createGain(); this.dry = ctx.createGain();
     this.master = ctx.createGain(); this.master.gain.value = 0;
     const limiter = ctx.createDynamicsCompressor(); // a safety net on top of the volume cap
     this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 256; this.analyser.smoothingTimeConstant = 0.8;
     this.data = new Uint8Array(this.analyser.frequencyBinCount);
     this.filter.connect(this.dry).connect(this.master);
-    this.filter.connect(this.delay); this.delay.connect(this.fb).connect(this.delay); this.delay.connect(this.wet).connect(this.master);
+    this.filter.connect(this.delay); this.delay.connect(this.damp).connect(this.fb).connect(this.delay); this.delay.connect(this.wet).connect(this.master);
     this.master.connect(limiter).connect(this.analyser); limiter.connect(ctx.destination);
   }
 
@@ -74,7 +75,7 @@ export class AudioEngine {
     o1.type = m.osc1; o2.type = m.osc2; o1.frequency.value = hz; o2.frequency.value = hz; o2.detune.value = m.detuneCents;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(0.5, t + m.attack);
-    g.gain.linearRampToValueAtTime(0.5 * m.sustain, t + m.attack + m.decay);
+    g.gain.setTargetAtTime(0.5 * m.sustain, t + m.attack, m.decay / 4); // exponential decay: the ear hears it as smooth
     o1.connect(g); o2.connect(g); g.connect(this.filter);
     o1.start(t); o2.start(t);
     this.live.set(key, { o1, o2, g, hz, released: false });
@@ -85,7 +86,7 @@ export class AudioEngine {
     v.released = true;
     v.g.gain.cancelScheduledValues(t);
     v.g.gain.setValueAtTime(v.g.gain.value, t);
-    v.g.gain.linearRampToValueAtTime(0, t + rel);
+    v.g.gain.setTargetAtTime(0, t, rel / 5); // exponential release, ~99% gone by `rel`
     v.o1.stop(t + rel + 0.05); v.o2.stop(t + rel + 0.05);
     v.o1.onended = () => { if (this.live.get(key) === v) this.live.delete(key); };
   }

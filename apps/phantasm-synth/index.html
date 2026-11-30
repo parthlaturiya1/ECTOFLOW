@@ -5,12 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <title>Phantasm Synth - EctoFlow spectral synthesizer</title>
+<meta name="description" content="Phantasm Synth: a ghost synthesizer in your browser where every touch is a logged, verifiable event. Built on the EctoFlow kernel." />
+<meta name="theme-color" content="#07060f" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Phantasm Synth: a ghost synth with a tamper-proof log" />
+<meta property="og:description" content="Play a haunted synth. Every touch is a hash-chained event you can replay and verify. Same kernel as the crisis map." />
+<meta property="og:image" content="https://parthlaturiya1.github.io/ECTOFLOW/img/og.png" />
+<meta property="og:url" content="https://parthlaturiya1.github.io/ECTOFLOW/synth/" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
 <a class="skip" href="#pad">Skip to the seance pad</a>
 <header class="top">
+  <a class="back" href="../">&larr; EctoFlow</a>
   <div class="brand"><span class="ghost" aria-hidden="true">&#128123;</span><div><h1>PHANTASM SYNTH</h1><p>A synthesizer whose every touch is a verifiable event</p></div></div>
   <div class="controls">
     <button id="wakeBtn" class="wakepill" aria-pressed="false"><span id="wakeIcon" aria-hidden="true">&#128263;</span> <span id="wakeTxt">Tap to wake the ghosts</span></button>
@@ -26,6 +35,7 @@
          aria-label="Seance pad. Left to right is pitch, bottom to top opens the filter. Use arrow keys to play.">
       <canvas id="fx"></canvas>
       <div id="orb" class="orb" aria-hidden="true"></div>
+      <button id="wakeHero" class="wakehero" type="button"><span class="wg" aria-hidden="true">&#128123;</span><span>Tap the ghost to hear it</span></button>
       <span class="axis x" aria-hidden="true">pitch</span><span class="axis y" aria-hidden="true">filter</span>
       <div id="padState" class="padstate" aria-hidden="true"></div>
     </div>

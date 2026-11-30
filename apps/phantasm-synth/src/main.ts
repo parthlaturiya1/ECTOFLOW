@@ -2,7 +2,7 @@ import { verify, type Log } from "@ectoflow/core";
 import { AudioEngine } from "./audio";
 import { exportPreset, importPreset, provenance, Session, stateAtSeq, stateAtTs, demoScript, DEMO_MS, kernelHook } from "./session";
 import { mountKernelBadge } from "./kernelBadge";
-import { keyNote, PRESET_NAMES, type ParamId, type SynthState } from "./synth";
+import { keyNote, PRESET_NAMES, waveName, type ParamId, type SynthState } from "./synth";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,10 +41,11 @@ function soundUi() {
   $("wakeTxt").textContent = on ? "Sound on" : userMuted ? "Sound off. Tap to turn on" : "Tap to wake the ghosts";
   $("wakeIcon").textContent = on ? "\u{1F50A}" : "\u{1F507}";
   $("wakeBtn").setAttribute("aria-pressed", String(on)); $("wakeBtn").classList.toggle("on", on);
+  $("wakeHero").hidden = on || userMuted; // the big ghost is the hero until the first tap, then only the pill stays
 }
 // touchend and click count as user gestures on iOS Safari; pointerdown does not always
 const gesture = (e: Event) => {
-  if (userMuted || (e.target as Element | null)?.closest?.("#wakeBtn")) return; // the pill has its own handler
+  if (userMuted || (e.target as Element | null)?.closest?.("#wakeBtn, #wakeHero")) return; // the pill has its own handler
   void ensureAudio().then(soundUi);
 };
 for (const ev of ["pointerdown", "touchend", "click", "keydown"]) addEventListener(ev, gesture, { capture: true });
@@ -206,7 +207,7 @@ function replayTick() {
 function startDemo(sound: boolean) {
   session = new Session(); bind(session);
   demo = { start: performance.now(), idx: 0, steps: demoScript() };
-  caption(sound ? "Demo: 30 seconds of ghost music, played from scripted events." : "Silent preview. Tap to wake the ghosts for sound.");
+  caption(sound ? "Demo: 30 seconds of ghost music, played from scripted events." : "Silent preview. Tap the ghost to hear it.");
 }
 function demoTick() {
   if (!demo) return;
@@ -219,6 +220,8 @@ $("demo").addEventListener("click", () => { void ensureAudio().then((ok) => star
 // ---------- wake pill (never blocks the app; the silent demo starts at once) ----------
 const isDemoUrl = new URLSearchParams(location.search).get("demo") === "synth";
 let demoWithSound = false;
+$("wakeHero").addEventListener("pointerdown", (e) => e.stopPropagation()); // do not play the pad underneath
+$("wakeHero").addEventListener("click", () => $("wakeBtn").click());
 $("wakeBtn").addEventListener("click", async () => {
   if (engine?.running && !userMuted) { userMuted = true; await engine.mute(); soundUi(); return; }
   userMuted = false; const ok = await ensureAudio(); soundUi();
@@ -271,7 +274,7 @@ function render() {
   const s = viewState, log = session.store.log();
   for (const [id, { input, out }] of sliders) {
     if (document.activeElement !== input || mode !== "live") input.value = String(s.params[id]);
-    out.textContent = s.params[id].toFixed(2);
+    out.textContent = id === "wave1" || id === "wave2" ? waveName(s.params[id]) : s.params[id].toFixed(2);
   }
   if (document.activeElement !== vol || mode !== "live") vol.value = String(s.params.volume);
   [...presetBox.children].forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === s.preset)));
@@ -345,7 +348,9 @@ function drawStone(x: number, base: number, w: number, hgt: number, cross: boole
   cx.fill(); cx.stroke();
 }
 
+let running = true;
 function frame(t: number) {
+  if (document.hidden) { running = false; return; } // paused while the tab is hidden; visibilitychange restarts it
   const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -442,6 +447,7 @@ document.addEventListener("visibilitychange", () => {
     if (resumeAudio) void engine!.mute();
   } else {
     if (demo && hiddenAt) demo.start += performance.now() - hiddenAt; // the demo waits while hidden
+    if (!running) { running = true; requestAnimationFrame(frame); }
     if (resumeAudio) void ensureAudio().then(soundUi);
   }
 });

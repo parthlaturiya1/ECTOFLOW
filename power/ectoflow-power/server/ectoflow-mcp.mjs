@@ -21561,7 +21561,7 @@ import { fileURLToPath } from "node:url";
 
 // src/tools.ts
 import { existsSync, realpathSync, statSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, basename, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // ../../node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
@@ -22069,7 +22069,7 @@ function inside(root2, p, alt2) {
   let probe = full;
   while (!existsSync(probe)) probe = dirname(probe);
   const rel = relative(realRoot, realpathSync(probe));
-  if (rel.startsWith("..") || isAbsolute(rel)) throw new ToolError(`path is outside the workspace root: ${p}`);
+  if (rel.split(sep)[0] === ".." || isAbsolute(rel)) throw new ToolError(`path is outside the workspace root: ${p}`);
   return join(realpathSync(probe), relative(probe, full));
 }
 function loadLog(root2, p, alt2) {

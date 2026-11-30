@@ -17,6 +17,8 @@ export class Engine {
   ignored: ChainedEvent[] = [];
   reasons: Record<string, string> = {}; // event id -> why it was dropped
   merged = false; // true after a reconnect that merged two diverged logs
+  /** Set by a reconnect: real time spent in reconcile() (performance.now), events joined, dropped orders. Null otherwise. */
+  lastMerge: { ms: number; joined: number; dropped: number; reasons: string[] } | null = null;
   private backup: Log | null = null;
   tampered: Device | null = null;
 
@@ -34,12 +36,14 @@ export class Engine {
 
   setBlackout(on: boolean): { error?: string } {
     if (on === this.blackout) return {};
-    if (on) { this.blackout = true; this.merged = false; this.ignored = []; this.reasons = {}; return {}; }
+    if (on) { this.blackout = true; this.merged = false; this.lastMerge = null; this.ignored = []; this.reasons = {}; return {}; }
     try {
       kernelHook.call("reconcile");
+      const t0 = performance.now();
       const r = reconcile(this.logs.hq, this.logs.field, { reducer: fleetReducer, initial: createFleet(), explain: explainFleet });
       this.logs = { hq: r.log, field: r.log };
       this.ignored = r.ignored; this.reasons = r.reasons;
+      this.lastMerge = { ms: performance.now() - t0, joined: r.log.length, dropped: r.ignored.length, reasons: [...new Set(r.ignored.map((e) => r.reasons[e.id] ?? "not allowed"))] };
       this.merged = true;
       this.blackout = false;
       return {};

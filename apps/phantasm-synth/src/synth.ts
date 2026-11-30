@@ -22,7 +22,7 @@ const base: Params = {
 
 /** Spooky sounds. A `preset` event copies one of these over the params (volume is kept). */
 export const PRESETS: Record<string, Partial<Params>> = {
-  "Crypt Organ": { wave1: 0.0, wave2: 0.3, detune: 0.1, cutoff: 0.55, reso: 0.1, attack: 0.1, decay: 0.2, sustain: 0.85, release: 0.3, delayTime: 0.5, delayFb: 0.3, delayMix: 0.25 },
+  "Crypt Organ": { wave1: 0.0, wave2: 0.3, detune: 0.1, cutoff: 0.55, reso: 0.1, attack: 0.01, decay: 0.2, sustain: 0.85, release: 0.3, delayTime: 0.5, delayFb: 0.3, delayMix: 0.25 },
   "Theremin Ghost": { wave1: 0.0, wave2: 0.0, detune: 0.15, cutoff: 0.7, reso: 0.15, attack: 0.35, decay: 0.3, sustain: 0.8, release: 0.6, delayTime: 0.55, delayFb: 0.5, delayMix: 0.45 },
   "Haunted Bell": { wave1: 0.0, wave2: 0.0, detune: 0.62, cutoff: 0.8, reso: 0.3, attack: 0.0, decay: 0.7, sustain: 0.0, release: 0.8, delayTime: 0.35, delayFb: 0.45, delayMix: 0.4 },
   "Graveyard Pad": { wave1: 0.5, wave2: 0.75, detune: 0.4, cutoff: 0.35, reso: 0.35, attack: 0.7, decay: 0.5, sustain: 0.7, release: 0.85, delayTime: 0.6, delayFb: 0.55, delayMix: 0.5 },
@@ -71,6 +71,15 @@ const wave = (v: number): OscillatorType => WAVES[Math.min(3, Math.floor(v * 4))
 const cutoffHz = (v: number) => 80 * Math.pow(100, v); // 80 Hz .. 8 kHz
 export const midiHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 export const PAD_LOW = 48, PAD_HIGH = 84; // pad x runs C3 to C6
+export const FB_MAX = 0.7; // delay feedback never goes above this, so repeats always die out
+/** The pad is locked to C minor pentatonic (C Eb F G Bb), so every drag sounds spooky and in tune. */
+export const SCALE = [0, 3, 5, 7, 10] as const;
+export const snapToScale = (midi: number): number => {
+  let best = PAD_LOW, d = Infinity;
+  for (let n = PAD_LOW; n <= PAD_HIGH; n++) if ((SCALE as readonly number[]).includes(n % 12)) { const k = Math.abs(n - midi); if (k < d) { d = k; best = n; } }
+  return best;
+};
+export const waveName = (v: number): string => wave(v);
 
 export interface Voice { key: string; hz: number }
 export interface AudioMap {
@@ -82,14 +91,14 @@ export interface AudioMap {
 export function toAudio(s: SynthState): AudioMap {
   const p = s.params;
   const voices: Voice[] = s.notes.map((n) => ({ key: "n" + n, hz: midiHz(n) }));
-  // pad: x is pitch (continuous, like a theremin), y is the filter (top = open)
-  if (s.pad.down) voices.push({ key: "pad", hz: midiHz(PAD_LOW + s.pad.x * (PAD_HIGH - PAD_LOW)) });
+  // pad: x is pitch (snapped to the scale), y is the filter (top = open)
+  if (s.pad.down) voices.push({ key: "pad", hz: midiHz(snapToScale(PAD_LOW + s.pad.x * (PAD_HIGH - PAD_LOW))) });
   return {
     osc1: wave(p.wave1), osc2: wave(p.wave2), detuneCents: p.detune * 50,
     cutoff: s.pad.down ? cutoffHz(1 - s.pad.y) : cutoffHz(p.cutoff),
     q: 0.5 + p.reso * 14,
     attack: 0.005 + p.attack * 1.5, decay: 0.02 + p.decay * 1.5, sustain: p.sustain, release: 0.03 + p.release * 2.5,
-    delayTime: 0.05 + p.delayTime * 0.75, feedback: p.delayFb * 0.7, mix: p.delayMix,
+    delayTime: 0.05 + p.delayTime * 0.75, feedback: Math.min(FB_MAX, p.delayFb * FB_MAX), mix: p.delayMix,
     master: p.volume * MASTER_CAP, voices,
   };
 }

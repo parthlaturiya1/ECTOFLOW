@@ -3,6 +3,7 @@ import { mountKernelBadge } from "./kernelBadge";
 import { applyStep, DEMO_MS, DEMO_SCRIPT } from "./demo";
 import { buildManifest } from "./manifest";
 import { vehicleKind, H, W } from "./fleet";
+import type { ChainedEvent } from "@ectoflow/core";
 import { cellAt, draw } from "./render";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -11,6 +12,7 @@ const kernel = mountKernelBadge(document.querySelector(".mapcol") as HTMLElement
 kernelHook.call = (fn) => kernel.lit(fn);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+let running = true; // is the animation loop scheduled?
 let device: Device = "hq";
 let selected: string | null = null;
 let scrubTs: number | null = null; // null = live
@@ -68,9 +70,12 @@ function refresh() {
   $("cntHq").textContent = `${eng.logs.hq.length} ev`; $("cntFd").textContent = `${eng.logs.field.length} ev`;
   $("sync").textContent = eng.blackout ? (eng.diverged() ? "Blackout: the two heads now differ. Each device wrote on its own." : "Blackout: no new events yet, so both heads still match.") : eng.diverged() ? "Chains differ." : "Same head on both devices: same log.";
   document.body.classList.toggle("dark", eng.blackout);
+  if (eng.blackout && !wasBlackout && !reduced) { const st = $("stage"); st.classList.remove("cut"); void st.offsetWidth; st.classList.add("cut"); }
+  wasBlackout = eng.blackout;
   $("blackout").setAttribute("aria-checked", String(eng.blackout));
   $("devHq").setAttribute("aria-checked", String(device === "hq"));
   $("devField").setAttribute("aria-checked", String(device === "field"));
+  renderMerge(); renderOps();
   ($("tamper") as HTMLButtonElement).textContent = eng.tampered ? "↺ Restore the event" : "☠ Tamper with an event";
   ($("demo") as HTMLButtonElement).textContent = demoStart !== null ? "■ Stop demo" : "▶ Play demo";
 
@@ -80,6 +85,7 @@ function refresh() {
   if (!eng.ignored.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "None yet. Merge after a blackout."; ul.append(li); }
   for (const e of eng.ignored) {
     const li = document.createElement("li");
+    if (flashDrops) li.className = "flash";
     const em = document.createElement("em"); em.textContent = `${e.device.toUpperCase()} ${e.type}`;
     li.append(em, ` ${String(e.payload.id ?? `${e.payload.x},${e.payload.y}`)} → (${String(e.payload.x)},${String(e.payload.y)}) dropped at ${(e.ts / 1000).toFixed(1)} s`);
     const why = document.createElement("small"); why.className = "why"; why.textContent = `Why: ${eng.reasons[e.id] ?? "not allowed"}`;
@@ -110,7 +116,48 @@ function refresh() {
   $("scrubTag").hidden = scrubTs === null;
 }
 
+// ---------- merge moment, ops log, incident timer ----------
+const col = (x: number) => String.fromCharCode(65 + x);
+const sector = (x: unknown, y: unknown) => (Number.isInteger(x) && Number.isInteger(y) ? `${col(x as number)}${(y as number) + 1}` : "?");
+const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `T+${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+let shownMerge: unknown = null, flashDrops = false, wasBlackout = false, lastTimer = "";
+function renderMerge() {
+  const m = eng.lastMerge, el = $("merge");
+  if (m === shownMerge) return;
+  shownMerge = m;
+  if (!m) { el.hidden = true; return; }
+  const ms = m.ms < 0.1 ? "under 0.1 ms" : `${m.ms.toFixed(1)} ms`;
+  el.textContent = `Merged in ${ms} · ${m.joined} events joined · ${m.dropped} conflict${m.dropped === 1 ? "" : "s"}, ${m.dropped} order${m.dropped === 1 ? "" : "s"} dropped${m.dropped ? ` (${m.reasons.join(", ")})` : ""}`;
+  el.hidden = false;
+  if (reduced) return;
+  flashDrops = true; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  const heads = document.querySelector(".heads") as HTMLElement; heads.classList.remove("join"); void heads.offsetWidth; heads.classList.add("join");
+  setTimeout(() => { flashDrops = false; heads.classList.remove("join"); }, 1800);
+}
+/** Radio-style log of both devices, newest last. Rebuilt only when the list changes. */
+let opsKey = "";
+function renderOps() {
+  const seen = new Set<string>(), rows: { e: ChainedEvent; d: string }[] = [];
+  for (const d of ["hq", "field"] as const) for (const e of eng.logs[d]) if (!seen.has(e.id)) { seen.add(e.id); rows.push({ e, d }); }
+  rows.sort((a, b) => a.e.ts - b.e.ts || a.e.seq - b.e.seq);
+  const key = rows.map((r) => r.e.id).join() + "|" + eng.ignored.length;
+  if (key === opsKey) return;
+  opsKey = key;
+  const ul = $("ops"); ul.replaceChildren();
+  for (const { e } of rows.slice(-40)) {
+    const p = e.payload, who = e.device.toUpperCase();
+    const what = e.type === "spawn" ? `${p.id} online at ${sector(p.x, p.y)}` : e.type === "move" ? `${p.id} -> ${sector(p.x, p.y)}` : e.type === "block" ? `road closed at ${sector(p.x, p.y)}` : e.type;
+    const li = document.createElement("div"), why = eng.ignored.some((x) => x.id === e.id) ? eng.reasons[e.id] ?? "not allowed" : "";
+    li.textContent = `${clock(e.ts)} ${who} ${what}${why ? ` (dropped: ${why})` : ""}`;
+    if (why) li.className = "bad";
+    ul.append(li);
+  }
+  ul.scrollTop = ul.scrollHeight;
+}
+function renderTimer(ms: number) { const s = clock(ms); if (s !== lastTimer) { lastTimer = s; $("timer").textContent = s; } }
+
 function frame(ts: number) {
+  if (document.hidden) { running = false; return; } // paused: visibilitychange restarts the loop
   if (demoStart !== null) {
     const el = performance.now() - demoStart;
     while (demoIdx < DEMO_SCRIPT.length && DEMO_SCRIPT[demoIdx].t <= el) {
@@ -126,6 +173,7 @@ function frame(ts: number) {
   const st = eng.state(device, until());
   const other = eng.blackout ? eng.state(device === "hq" ? "field" : "hq", until()) : null;
   draw(ctx, cw, ch, { state: st, other, device, blackout: eng.blackout, selected, t: ts / 1000, reduced });
+  renderTimer(demoStart !== null ? performance.now() - demoStart : eng.maxTs("hq"));
   requestAnimationFrame(frame);
 }
 
@@ -144,7 +192,7 @@ $("blackout").onclick = () => {
   if (demoStart !== null) return;
   const r = eng.setBlackout(!eng.blackout);
   if (r.error) msg("Merge refused: " + r.error);
-  else caption(eng.blackout ? "Blackout. Each device keeps its own chain." : `Reconnected. ${eng.ignored.length} dropped order(s).`);
+  else caption(eng.blackout ? "NO SIGNAL. Each device keeps its own chain." : `Reconnected. ${eng.ignored.length} dropped order(s).`);
   refresh();
 };
 $("tamper").onclick = () => {
@@ -201,4 +249,10 @@ function seed() {
 seed();
 refresh();
 if (new URLSearchParams(location.search).get("demo") === "blackout") startDemo();
-requestAnimationFrame(frame);
+requestAnimationFrame(frame); // the only animation loop; frame() reschedules itself
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = performance.now(); return; }
+  if (demoStart !== null && hiddenAt) demoStart += performance.now() - hiddenAt; // the demo clock waits while hidden
+  if (!running) { running = true; requestAnimationFrame(frame); }
+});
