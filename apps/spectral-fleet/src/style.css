@@ -130,4 +130,19 @@ code{font:13px ui-monospace,Consolas,monospace;color:#cbbff0;overflow:hidden;tex
   .actions .small{flex:1 1 40%}
 }
 .layout>*{min-width:0}
+.sigbar{position:fixed;left:0;right:0;top:0;z-index:50;text-align:center;padding:14px 12px;font:700 clamp(20px,4vw,32px) var(--serif);letter-spacing:.2em;pointer-events:none;animation:sbin .25s ease-out}
+.sigbar[hidden]{display:none}
+.sigbar.red{background:#b3122e;color:#fff;box-shadow:0 0 40px #ff4d6dcc}
+.sigbar.green{background:#0f7a4d;color:#eafff5;box-shadow:0 0 40px #5cffb0aa}
+@keyframes sbin{from{transform:translateY(-100%)}to{transform:none}}
+.builtchip{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-left:8px;vertical-align:middle}
+.builtchip a{color:var(--bone);border:1px solid var(--line);border-radius:99px;padding:1px 10px;text-decoration:none;background:var(--panel);min-height:24px;display:inline-flex;align-items:center}
+.builtchip a:hover,.builtchip a:focus-visible{border-color:var(--hq)}
+.builtchip span{align-self:center}
+@media (max-width:600px){
+  /* phone: merge banner and chain badge come right under the map, then the rest in the old order */
+  .mapcol,.side{display:contents}
+  .mapcol>*,.side>*{order:9}
+  .stage{order:1}.nosig{order:2}.merge{order:3}#badge{order:4}.caption{order:5}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

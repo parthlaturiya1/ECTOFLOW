@@ -76,5 +76,14 @@ input[type=range]{width:100%;accent-color:var(--teal);background:transparent}
 .wakehero[hidden]{display:none}
 .wakehero .wg{font-size:clamp(46px,8vw,76px);line-height:1;filter:drop-shadow(0 0 16px #b9a2ff)}
 @keyframes heroPulse{50%{box-shadow:0 0 90px #54f0d0cc;transform:translate(-50%,-50%) scale(1.05)}}
+.wakehero.mini{top:8px;transform:translateX(-50%);flex-direction:row;gap:8px;padding:4px 14px;border-radius:99px;border-width:1px;font-size:14px;animation:none;box-shadow:0 0 14px #54f0d055;min-height:36px}
+.wakehero.mini .wg{font-size:20px}
+.meter{display:inline-block;width:64px;height:10px;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#0a0818;vertical-align:middle}
+.meter i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--teal),#a070ff)}
+.builtchip{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;font-size:13px;color:#b3afdc}
+.builtchip a{color:#e8e6ff;border:1px solid var(--line);border-radius:99px;padding:6px 12px;text-decoration:none;background:#12102a;min-height:36px;display:inline-flex;align-items:center}
+.builtchip a:hover,.builtchip a:focus-visible{border-color:var(--teal)}
+.builtchip span{align-self:center}
 .pad{cursor:crosshair}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:900px){.builtchip a{min-height:40px;min-width:40px}}

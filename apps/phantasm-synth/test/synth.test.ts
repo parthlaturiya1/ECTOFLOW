@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { head, verify, replay, type EventBody } from "@ectoflow/core";
-import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz, PRESETS, FB_MAX, SCALE, snapToScale, waveName } from "../src/synth";
+import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz, PRESETS, FB_MAX, SCALE, snapToScale, waveName, tuneFor } from "../src/synth";
 import { Session, demoScript, DEMO_MS, exportPreset, importPreset, provenance, runDemo, stateAtSeq } from "../src/session";
 
 const ev = (type: string, payload: Record<string, number | string>, ts = 1): EventBody => ({ ts, device: "t", type, payload });
@@ -141,5 +141,23 @@ describe("audio safety (cannot be heard here, so it is checked as numbers)", () 
     expect(s.noteOn(60)).toBe(true);
     expect(s.noteOn(60)).toBe(false);
     expect(s.store.log().length).toBe(1);
+  });
+});
+
+describe("tuneFor", () => {
+  it("gives a short in-scale tune for every preset and falls back for unknown ones", () => {
+    for (const name of [...PRESET_NAMES, "Init", "nope"]) {
+      const tune = tuneFor(name);
+      expect(tune.length).toBeGreaterThanOrEqual(3);
+      let last = -1;
+      for (const n of tune) {
+        expect((SCALE as readonly number[]).includes(n.note % 12)).toBe(true);
+        expect(n.note).toBeGreaterThanOrEqual(24); expect(n.note).toBeLessThanOrEqual(108);
+        expect(n.t).toBeGreaterThan(last); last = n.t;
+        expect(n.dur).toBeGreaterThan(0);
+      }
+      expect(last + tune[tune.length - 1].dur).toBeLessThanOrEqual(3500);
+    }
+    expect(tuneFor("Haunted Bell")).not.toEqual(tuneFor("Graveyard Pad"));
   });
 });
