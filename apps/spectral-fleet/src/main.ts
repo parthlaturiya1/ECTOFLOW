@@ -70,6 +70,7 @@ function refresh() {
   $("cntHq").textContent = `${eng.logs.hq.length} ev`; $("cntFd").textContent = `${eng.logs.field.length} ev`;
   $("sync").textContent = eng.blackout ? (eng.diverged() ? "Blackout: the two heads now differ. Each device wrote on its own." : "Blackout: no new events yet, so both heads still match.") : eng.diverged() ? "Chains differ." : "Same head on both devices: same log.";
   document.body.classList.toggle("dark", eng.blackout);
+  if (eng.blackout && !wasBlackout) showBar("red", "NO SIGNAL");
   if (eng.blackout && !wasBlackout && !reduced) { const st = $("stage"); st.classList.remove("cut"); void st.offsetWidth; st.classList.add("cut"); }
   wasBlackout = eng.blackout;
   $("blackout").setAttribute("aria-checked", String(eng.blackout));
@@ -117,6 +118,13 @@ function refresh() {
 }
 
 // ---------- merge moment, ops log, incident timer ----------
+/** Full-width bar for ~2 s: red NO SIGNAL at blackout start, green MERGED on reconnect. It is a live region, so screen readers hear it. No flashing. */
+let barTimer = 0;
+function showBar(kind: "red" | "green", text: string) {
+  const bar = $("sigbar");
+  bar.className = "sigbar " + kind; bar.textContent = text; bar.hidden = false;
+  clearTimeout(barTimer); barTimer = window.setTimeout(() => { bar.hidden = true; }, 2000);
+}
 const col = (x: number) => String.fromCharCode(65 + x);
 const sector = (x: unknown, y: unknown) => (Number.isInteger(x) && Number.isInteger(y) ? `${col(x as number)}${(y as number) + 1}` : "?");
 const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `T+${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
@@ -129,6 +137,8 @@ function renderMerge() {
   const ms = m.ms < 0.1 ? "under 0.1 ms" : `${m.ms.toFixed(1)} ms`;
   el.textContent = `Merged in ${ms} · ${m.joined} events joined · ${m.dropped} conflict${m.dropped === 1 ? "" : "s"}, ${m.dropped} order${m.dropped === 1 ? "" : "s"} dropped${m.dropped ? ` (${m.reasons.join(", ")})` : ""}`;
   el.hidden = false;
+  showBar("green", `MERGED in ${ms}`);
+  caption(`Merged in ${ms}. ${$("caption").textContent}`);
   if (reduced) return;
   flashDrops = true; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
   const heads = document.querySelector(".heads") as HTMLElement; heads.classList.remove("join"); void heads.offsetWidth; heads.classList.add("join");

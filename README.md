@@ -80,7 +80,7 @@ npm run build -w @ectoflow/power     # rebuilds power/ectoflow-power/server/ecto
 
 Browser smoke scripts (build the app, serve it and drive an installed Chrome; see `docs/B7-REPORT.md` and `docs/B8-REPORT.md`): `npm run smoke -w apps/spectral-fleet`, `npm run smoke -w apps/phantasm-synth`.
 
-Measured on 2026-11-30: 94 tests in 11 files pass. Build sizes: spectral-fleet JS 30.0 kB (12.4 kB gzip), phantasm-synth JS 33.6 kB (13.7 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 767 KB (SDK and kernel inside).
+Measured on 2026-11-30: 95 tests in 11 files pass. Build sizes: spectral-fleet JS 30.3 kB (12.5 kB gzip), phantasm-synth JS 34.5 kB (14.0 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 767 KB (SDK and kernel inside).
 
 ## The Kiro Power and its 3 tools
 
@@ -108,7 +108,7 @@ The full chain from spec to commit to test names is in `docs/SPEC-TO-CODE.md`.
 
 ## Kiro Crew: what really happened
 
-Kiro Crew sessions built and reviewed this project. A lead session dispatched worker sessions one at a time (core, Fleet, Synth, Power, hardening, CI, Pages, this polish round). Each worker started from a brief and reported back, and the lead re-ran the checks before accepting. Review panels scored the work: R0, J1 to J4 (J4 was the Board M gate, 7.6) and the three harsher panels P1 (7.7), P2 (6.4) and P3 (6.8). The panel notes are kept outside this repo (in a `review` folder next to it), so they are described here and not linked. `docs/F1-REPORT.md` maps each panel finding to a fix. Panel scores were given by AI reviewers, not outside judges.
+Kiro Crew sessions built and reviewed this project. A lead session dispatched worker sessions one at a time (core, Fleet, Synth, Power, hardening, CI, Pages, this polish round). Each worker started from a brief and reported back, and the lead re-ran the checks before accepting. Review panels scored the work: R0, J1 to J4 (J4 was the Board M gate, 7.6) and the three harsher panels P1 (7.7), P2 (6.4) and P3 (6.8). The panel notes are kept outside this repo (in a `review` folder next to it), so they are described here and not linked. `docs/F1-REPORT.md` and `docs/F2-REPORT.md` map each panel finding to a fix. Panel scores were given by AI reviewers, not outside judges.
 
 ## Spec requirement to commit and test
 

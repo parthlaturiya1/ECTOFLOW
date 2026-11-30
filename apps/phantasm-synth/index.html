@@ -23,6 +23,7 @@
   <div class="brand"><span class="ghost" aria-hidden="true">&#128123;</span><div><h1>PHANTASM SYNTH</h1><p>A synthesizer whose every touch is a verifiable event</p></div></div>
   <div class="controls">
     <button id="wakeBtn" class="wakepill" aria-pressed="false"><span id="wakeIcon" aria-hidden="true">&#128263;</span> <span id="wakeTxt">Tap to wake the ghosts</span></button>
+    <span class="meter" role="img" aria-label="Output level"><i id="meterBar"></i></span>
     <div class="presets" role="group" aria-label="Spooky sounds" id="presets"></div>
     <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Master volume" /></label>
     <button id="demo" class="ghostbtn">Play 30 s demo</button>
@@ -42,6 +43,7 @@
     <div id="keys" class="keys" role="group" aria-label="Keyboard. Computer keys Z to I also play notes."></div>
     <p id="caption" class="caption" role="status" aria-live="polite">Drag on the pad, press keys Z X C V, or tap the keys.</p>
     <div id="knobs" class="knobs"></div>
+    <p class="builtchip"><span>Built with Kiro:</span> <a href="https://github.com/parthlaturiya1/ECTOFLOW/tree/main/.kiro">4 specs &middot; 4 hooks</a> <span aria-hidden="true">&middot;</span> <a href="https://github.com/parthlaturiya1/ECTOFLOW/tree/main/power/ectoflow-power">MCP power</a></p>
   </section>
 
   <aside class="side" aria-label="Session log">

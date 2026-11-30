@@ -2,7 +2,7 @@ import { verify, type Log } from "@ectoflow/core";
 import { AudioEngine } from "./audio";
 import { exportPreset, importPreset, provenance, Session, stateAtSeq, stateAtTs, demoScript, DEMO_MS, kernelHook } from "./session";
 import { mountKernelBadge } from "./kernelBadge";
-import { keyNote, PRESET_NAMES, waveName, type ParamId, type SynthState } from "./synth";
+import { keyNote, PRESET_NAMES, tuneFor, waveName, type ParamId, type SynthState } from "./synth";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,7 +41,9 @@ function soundUi() {
   $("wakeTxt").textContent = on ? "Sound on" : userMuted ? "Sound off. Tap to turn on" : "Tap to wake the ghosts";
   $("wakeIcon").textContent = on ? "\u{1F50A}" : "\u{1F507}";
   $("wakeBtn").setAttribute("aria-pressed", String(on)); $("wakeBtn").classList.toggle("on", on);
-  $("wakeHero").hidden = on || userMuted; // the big ghost is the hero until the first tap, then only the pill stays
+  // The big ghost is the hero until the first tap or demo. While the silent demo runs it shrinks to a small chip so the pad stays visible.
+  $("wakeHero").hidden = on || userMuted;
+  $("wakeHero").classList.toggle("mini", !!demo);
 }
 // touchend and click count as user gestures on iOS Safari; pointerdown does not always
 const gesture = (e: Event) => {
@@ -207,25 +209,38 @@ function replayTick() {
 function startDemo(sound: boolean) {
   session = new Session(); bind(session);
   demo = { start: performance.now(), idx: 0, steps: demoScript() };
+  soundUi();
   caption(sound ? "Demo: 30 seconds of ghost music, played from scripted events." : "Silent preview. Tap the ghost to hear it.");
 }
 function demoTick() {
   if (!demo) return;
   const t = performance.now() - demo.start;
   while (demo.idx < demo.steps.length && demo.steps[demo.idx].t <= t) { const s = demo.steps[demo.idx++]; session.send(s.type, s.payload, s.t); }
-  if (t > DEMO_MS + 600) { demo = null; engine?.fadeOut(); caption("Demo done. Scrub the session or press Replay."); }
+  if (t > DEMO_MS + 600) { demo = null; engine?.fadeOut(); soundUi(); caption("Demo done. Scrub the session or press Replay."); }
 }
 $("demo").addEventListener("click", () => { void ensureAudio().then((ok) => startDemo(ok)); });
 
 // ---------- wake pill (never blocks the app; the silent demo starts at once) ----------
 const isDemoUrl = new URLSearchParams(location.search).get("demo") === "synth";
-let demoWithSound = false;
+let demoWithSound = false, tuneDone = false;
+const TUNE_LEAD = 2600; // ms: the wake tune plays first, then the sound demo starts
+/** Plays tuneFor(preset) as real noteOn/noteOff events, so it is logged and replayable. */
+function playTune() {
+  const s = session; // a demo restart swaps the session: then the old tune stops
+  for (const n of tuneFor(s.state.preset)) {
+    setTimeout(() => { if (session === s) { goLive(); s.noteOn(n.note); } }, n.t);
+    setTimeout(() => { s.noteOff(n.note); }, n.t + n.dur);
+  }
+}
 $("wakeHero").addEventListener("pointerdown", (e) => e.stopPropagation()); // do not play the pad underneath
 $("wakeHero").addEventListener("click", () => $("wakeBtn").click());
 $("wakeBtn").addEventListener("click", async () => {
   if (engine?.running && !userMuted) { userMuted = true; await engine.mute(); soundUi(); return; }
   userMuted = false; const ok = await ensureAudio(); soundUi();
-  if (ok && isDemoUrl && !demoWithSound) { demoWithSound = true; startDemo(true); }
+  if (!ok) return;
+  const first = !tuneDone; tuneDone = true;
+  if (first && (!demo || isDemoUrl)) playTune(); // first wake tap: a short tune that fits the active preset
+  if (isDemoUrl && !demoWithSound) { demoWithSound = true; setTimeout(() => startDemo(true), first ? TUNE_LEAD : 0); }
 });
 if (isDemoUrl) startDemo(false);
 soundUi();
@@ -348,7 +363,8 @@ function drawStone(x: number, base: number, w: number, hgt: number, cross: boole
   cx.fill(); cx.stroke();
 }
 
-let running = true;
+let running = true, lastMeter = -1;
+const meter = $("meterBar");
 function frame(t: number) {
   if (document.hidden) { running = false; return; } // paused while the tab is hidden; visibilitychange restarts it
   const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -363,6 +379,8 @@ function frame(t: number) {
     level += (want - level) * 0.15; bands = [want, want * 0.8, want * 0.5, want * 0.3];
   }
   flash *= 0.94; ghostBoost *= 0.95;
+  const lv = engine?.running && !userMuted ? level : 0;
+  if (lv !== lastMeter) { lastMeter = lv; meter.style.transform = `scaleX(${lv.toFixed(2)})`; }
   const T = reduced ? 4000 : t; // reduced motion: the same scene, held still
   cx.clearRect(0, 0, w, h);
   const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#0a0620"); g.addColorStop(1, "#06141a"); cx.fillStyle = g; cx.fillRect(0, 0, w, h);

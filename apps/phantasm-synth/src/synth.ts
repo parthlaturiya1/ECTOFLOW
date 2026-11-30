@@ -103,6 +103,16 @@ export function toAudio(s: SynthState): AudioMap {
   };
 }
 
+export interface TuneNote { t: number; note: number; dur: number } // ms from the first tap
+/** A short spooky tune per preset, all in C minor pentatonic. Pure: main.ts plays it as real noteOn/noteOff events. */
+const TUNES: Record<string, TuneNote[]> = {
+  "Crypt Organ": [{ t: 0, note: 48, dur: 700 }, { t: 450, note: 51, dur: 700 }, { t: 900, note: 55, dur: 700 }, { t: 1500, note: 58, dur: 1100 }],
+  "Theremin Ghost": [{ t: 0, note: 67, dur: 600 }, { t: 500, note: 70, dur: 600 }, { t: 1000, note: 72, dur: 500 }, { t: 1450, note: 70, dur: 500 }, { t: 1900, note: 67, dur: 1000 }],
+  "Haunted Bell": [{ t: 0, note: 72, dur: 400 }, { t: 700, note: 67, dur: 400 }, { t: 1300, note: 70, dur: 400 }, { t: 2100, note: 63, dur: 600 }],
+  "Graveyard Pad": [{ t: 0, note: 48, dur: 1600 }, { t: 600, note: 55, dur: 1600 }, { t: 1200, note: 58, dur: 1600 }, { t: 1800, note: 63, dur: 1400 }],
+};
+export const tuneFor = (preset: string): TuneNote[] => TUNES[preset] ?? TUNES["Crypt Organ"];
+
 /** Keyboard layout: two rows, from C3 (48). Returns a MIDI note or undefined. */
 export const KEYS = "zsxdcvgbhnjmq2w3er5t6y7ui";
 export const keyNote = (k: string): number | undefined => {

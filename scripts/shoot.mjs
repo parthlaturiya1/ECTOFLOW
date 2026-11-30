@@ -1,5 +1,6 @@
-﻿// Screenshots + page audit with ONE headless Chrome over raw CDP. Serves site-dist/ (run `npm run build:site` first).
+// Screenshots + page audit with ONE headless Chrome over raw CDP. Serves site-dist/ (run `npm run build:site` first).
 // node scripts/shoot.mjs cards   -> site/img/fleet.webp, site/img/synth.webp, site/img/og.png
+// node scripts/shoot.mjs f2     -> docs/shots/f2-*.png + bar, phone-order and synth-tap checks
 // node scripts/shoot.mjs all     -> docs/shots/f1-*.png + audit of the 3 pages at 390x844 (mobile emulation) and 1280x800
 // Axe: set AXE_PATH to an axe.min.js (not a dependency of this repo). Without it the axe step is skipped and says so.
 import { spawn } from "node:child_process";
@@ -71,6 +72,39 @@ if (mode === "cards") {
   done(0);
 }
 
+// ---- f2: red/green bars, phone order, synth tap + tune + meter ----
+if (mode === "f2") {
+  const shots2 = join(root, "docs", "shots"); mkdirSync(shots2, { recursive: true });
+  const res = {};
+  const click = async (sel) => { const r = await ev(`(()=>{const b=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()`); for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: r[0], y: r[1], button: "left", clickCount: 1 }); };
+  const sw = () => ev(`document.documentElement.scrollWidth`);
+  await view(1280, 800, false); await go("/"); await sleep(600); writeFileSync(join(shots2, "f2-landing-1280.png"), await shot()); res.landing1280 = { sw: await sw(), err: errors.slice(0, 3) };
+  await view(390, 844, true); await go("/"); await sleep(600); writeFileSync(join(shots2, "f2-landing-390.png"), await shot()); res.landing390 = { sw: await sw(), err: errors.slice(0, 3) };
+  for (const [w, h, mobile] of [[390, 844, true], [1280, 800, false]]) {
+    await view(w, h, mobile); await go("/fleet/?demo=blackout"); await sleep(11_700); // blackout starts at 12 s
+    const bar1 = await ev(`(()=>{const b=document.getElementById("sigbar");return b.hidden?null:[b.textContent,b.className,Math.round(b.getBoundingClientRect().width)]})()`);
+    writeFileSync(join(shots2, `f2-fleet-${w}-blackout.png`), await shot());
+    await sleep(14_300); // reconnect at 26 s
+    const bar2 = await ev(`(()=>{const b=document.getElementById("sigbar");return b.hidden?null:[b.textContent,b.className,Math.round(b.getBoundingClientRect().width)]})()`);
+    const pos = await ev(`(()=>{const f=(s)=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]};return {merge:f("#merge"),badge:f("#badge"),caption:f("#caption"),ih:innerHeight}})()`);
+    writeFileSync(join(shots2, `f2-fleet-${w}-merge.png`), await shot());
+    await sleep(2500);
+    const gone = await ev(`document.getElementById("sigbar").hidden`);
+    res[`fleet${w}`] = { bar1, bar2, barHiddenAfter: gone, pos, caption: await ev(`document.getElementById("caption").textContent`), sw: await sw(), err: errors.slice(0, 3) };
+  }
+  for (const [w, h, mobile] of [[390, 844, true], [1280, 800, false]]) {
+    await view(w, h, mobile); await go("/synth/?demo=synth"); await sleep(1500);
+    writeFileSync(join(shots2, `f2-synth-${w}-before-tap.png`), await shot());
+    await click("#wakeHero"); await sleep(1200);
+    const mid = await ev(`({pill:document.getElementById("wakeTxt").textContent,meter:document.getElementById("meterBar").style.transform,hero:document.getElementById("wakeHero").className+(document.getElementById("wakeHero").hidden?" hidden":""),events:document.getElementById("count").textContent})`);
+    await sleep(6000);
+    const late = await ev(`({meter:document.getElementById("meterBar").style.transform,hero:document.getElementById("wakeHero").className+(document.getElementById("wakeHero").hidden?" hidden":""),events:document.getElementById("count").textContent})`);
+    writeFileSync(join(shots2, `f2-synth-${w}-demo.png`), await shot());
+    res[`synth${w}`] = { mid, late, sw: await sw(), err: errors.slice(0, 3) };
+  }
+  console.log(JSON.stringify(res, null, 1));
+  done(0);
+}
 // ---- all: shots + audit ----
 const shots = join(root, "docs", "shots"); mkdirSync(shots, { recursive: true });
 const axeSrc = process.env.AXE_PATH && existsSync(process.env.AXE_PATH) ? readFileSync(process.env.AXE_PATH, "utf8") : null;
