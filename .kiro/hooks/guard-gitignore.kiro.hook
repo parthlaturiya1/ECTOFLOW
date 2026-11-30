@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Guard .gitignore vs .kiro",
+  "description": "When .gitignore is saved, fail if it hides anything in .kiro (specs, steering and hooks must stay in git).",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": [".gitignore"] },
+  "then": { "type": "runCommand", "command": "node scripts/guard-kiro.mjs" }
+}

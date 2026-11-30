@@ -1,7 +1,0 @@
-{
-  "name": "Test core on save",
-  "version": "1.0.0",
-  "description": "Run the core tests when a core source file is saved.",
-  "when": { "type": "fileEdited", "patterns": ["packages/ectoflow-core/src/**/*.ts"] },
-  "then": { "type": "runCommand", "command": "npm.cmd test" }
-}
