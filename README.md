@@ -16,8 +16,8 @@
 
 | App | Link |
 |---|---|
-| Spectral Fleet (blackout map) | LIVE_FLEET_URL (open `/?demo=blackout`) |
-| Phantasm Synth (ghost synth) | LIVE_SYNTH_URL (open `/?demo=synth`) |
+| Spectral Fleet (blackout map) | https://parthlaturiya1.github.io/ECTOFLOW/fleet/?demo=blackout |
+| Phantasm Synth (ghost synth) | https://parthlaturiya1.github.io/ECTOFLOW/synth/?demo=synth |
 ## The track pitch: one kernel, two apps
 
 ```

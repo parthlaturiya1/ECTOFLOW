@@ -5,6 +5,6 @@
   "license": "MIT",
   "engines": { "node": ">=20" },
   "workspaces": ["packages/*", "apps/*", "power/*"],
-  "scripts": { "test": "vitest run", "typecheck": "tsc -p tsconfig.json --noEmit", "smoke": "npm run smoke -w apps/spectral-fleet && npm run smoke -w apps/phantasm-synth" },
+  "scripts": { "test": "vitest run", "typecheck": "tsc -p tsconfig.json --noEmit", "build:site": "node scripts/build-site.mjs", "smoke": "npm run smoke -w apps/spectral-fleet && npm run smoke -w apps/phantasm-synth" },
   "devDependencies": { "typescript": "^5.6.0", "vitest": "^2.1.0", "fast-check": "^3.23.0", "@types/node": "^22.0.0" }
 }
