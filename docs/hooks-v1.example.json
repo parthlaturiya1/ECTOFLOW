@@ -1,9 +1,0 @@
-{
-  "version": "v1",
-  "hooks": [
-    { "name": "test-core-on-save", "trigger": "PostFileSave", "matcher": "^packages/ectoflow-core/(src|test)/.*\\.ts$", "action": { "type": "command", "command": "npm test" } },
-    { "name": "apps-import-core-index", "trigger": "PostFileSave", "matcher": "^apps/.*\\.(ts|js|mjs)$", "action": { "type": "command", "command": "node scripts/check-app-imports.mjs" } },
-    { "name": "guard-gitignore", "trigger": "PostFileSave", "matcher": "(^|/)\\.gitignore$", "action": { "type": "command", "command": "node scripts/guard-kiro.mjs" } },
-    { "name": "demo-length-on-save", "trigger": "PostFileSave", "matcher": "^apps/.*/src/demo[^/]*\\.ts$", "action": { "type": "command", "command": "npm test -- apps/spectral-fleet/test/app.test.ts -t \"fits in 40 s\"" } }
-  ]
-}

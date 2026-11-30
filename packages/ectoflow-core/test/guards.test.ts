@@ -36,17 +36,24 @@ describe(".kiro guards", () => {
     expect(readFileSync(join(repo, ".gitignore"), "utf8")).not.toMatch(/^\s*\/?\.kiro/m);
   });
 
-  it("hook files are *.kiro.hook, valid JSON, use npm test (not npm.cmd)", () => {
+  it("hook files are Kiro v1 *.json, valid shape, use npm test (not npm.cmd)", () => {
     const dir = join(repo, ".kiro/hooks");
-    const hooks = readdirSync(dir);
-    expect(hooks.length).toBeGreaterThanOrEqual(3);
-    for (const h of hooks) {
-      expect(h).toMatch(/\.kiro\.hook$/);
+    const files = readdirSync(dir);
+    expect(files.length).toBeGreaterThanOrEqual(4);
+    for (const h of files) {
+      expect(h).toMatch(/\.json$/);
       const j = JSON.parse(readFileSync(join(dir, h), "utf8"));
-      expect(j.when.type).toBe("fileEdited");
-      expect(j.then.command).not.toMatch(/npm\.cmd/);
+      expect(j.version, h).toBe("v1");
+      expect(Array.isArray(j.hooks) && j.hooks.length > 0, h).toBe(true);
+      for (const hook of j.hooks) {
+        expect(typeof hook.name, h).toBe("string");
+        expect(hook.trigger, h).toBe("PostFileSave");
+        expect(hook.action.type, h).toBe("command");
+        expect(hook.action.command, h).not.toMatch(/npm\.cmd/);
+        expect(() => new RegExp(hook.matcher), h).not.toThrow();
+      }
     }
-    expect(readFileSync(join(dir, "test-core-on-save.kiro.hook"), "utf8")).toContain('"npm test"');
+    expect(readFileSync(join(dir, "test-core-on-save.json"), "utf8")).toContain('"npm test"');
   });
 
   it("apps import check passes on clean code and fails on a deep import", () => {

@@ -88,7 +88,7 @@ Paths stay inside the workspace root. Folders, symlinks out, and files over 5 MB
 |---|---|---|
 | Specs (EARS requirements, design, tasks) | One spec per part, with ticked tasks that name requirement ids, files and tests | `.kiro/specs/ectoflow-core/`, `.kiro/specs/spectral-fleet/`, `.kiro/specs/phantasm-synth/`, `.kiro/specs/ectoflow-power/` |
 | Steering | Rules that always load: product, tech, structure, and "apps never edit the kernel" | `.kiro/steering/product.md`, `tech.md`, `structure.md`, `apps.md` |
-| Hooks | 4 hooks on save: core tests, apps import only the core, `.gitignore` must not hide `.kiro`, demo length tests | `.kiro/hooks/*.kiro.hook` (see "Hooks" below) |
+| Hooks | 4 hooks on save: core tests, apps import only the core, `.gitignore` must not hide `.kiro`, demo length tests | `.kiro/hooks/*.json` (see "Hooks" below) |
 | MCP | Workspace server entry with the two read-only tools auto-approved | `.kiro/settings/mcp.json` |
 | Power | Ships the MCP server, steering and a skill as one install | `power/ectoflow-power/POWER.md`, `plugin.json`, `mcp.json`, `steering/using-ectoflow-tools.md`, `skills/ectoflow-logs/SKILL.md` |
 
@@ -110,14 +110,14 @@ Short version. Hashes are from `git log` on this repo.
 
 ## Hooks
 
-The four hook files in `.kiro/hooks/` use the IDE's `*.kiro.hook` JSON format (`when` / `then`). Current kiro.dev docs describe a newer v1 schema (`trigger` / `matcher` / `action` in `.kiro/hooks/*.json`) and say old hooks stay runnable and the IDE can upgrade them from the Agent Hooks panel. `docs/hooks-v1.example.json` has the same four hooks in v1.
+The four hook files in `.kiro/hooks/` use the Kiro v1 JSON format (`version`, `hooks[]` with `name`, `trigger` `PostFileSave`, `matcher` regex, `action`). Schema: [kiro.dev hooks docs](https://kiro.dev/docs/hooks/).
 
 | Hook file | Fires when you save | Runs |
 |---|---|---|
-| `test-core-on-save.kiro.hook` | `packages/ectoflow-core/src/**/*.ts`, `test/**/*.ts` | `npm test` |
-| `apps-import-core-index.kiro.hook` | `apps/**/*.ts`, `*.js`, `*.mjs` | `node scripts/check-app-imports.mjs` |
-| `guard-gitignore.kiro.hook` | `.gitignore` | `node scripts/guard-kiro.mjs` |
-| `demo-length-on-save.kiro.hook` | `apps/**/src/demo*.ts` | the demo length test: sorted, fits in 40 s |
+| `test-core-on-save.json` | `packages/ectoflow-core/src/**/*.ts`, `test/**/*.ts` | `npm test` |
+| `apps-import-core-index.json` | `apps/**/*.ts`, `*.js`, `*.mjs` | `node scripts/check-app-imports.mjs` |
+| `guard-gitignore.json` | `.gitignore` | `node scripts/guard-kiro.mjs` |
+| `demo-length-on-save.json` | `apps/**/src/demo*.ts` | the demo length test: sorted, fits in 40 s |
 
 Hook commands say `npm test`, not `npm.cmd`, so they run on Windows, Mac and Linux.
 
@@ -130,7 +130,6 @@ Hook commands say `npm test`, not `npm.cmd`, so they run on Windows, Mac and Lin
 - **Power not loaded in the IDE.** The three tools are tested over stdio. Nobody has installed the Power in the real Kiro IDE yet (task 9 in `.kiro/specs/ectoflow-power/tasks.md`).
 - The committed power bundle is built by hand (`npm run build -w @ectoflow/power`). The CI workflow rebuilds it and fails if it differs. That workflow has not yet run on GitHub.
 - No Lighthouse or axe run on the apps.
-- docs/hooks-v1.example.json follows the kiro.dev v1 schema but was not loaded into the IDE.
 
 ## Use as a template
 

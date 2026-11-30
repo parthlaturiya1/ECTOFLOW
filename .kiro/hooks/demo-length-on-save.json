@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Demo length check on save",
+      "description": "When a demo script is saved, run the demo tests: sorted, within 40 s, replay equals live state.",
+      "trigger": "PostFileSave",
+      "matcher": "apps/.*src/demo[^/]*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm test -- apps/spectral-fleet/test/app.test.ts -t \"fits in 40 s\""
+      },
+      "enabled": true
+    }
+  ]
+}

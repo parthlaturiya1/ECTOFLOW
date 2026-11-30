@@ -1,8 +1,0 @@
-{
-  "enabled": true,
-  "name": "Apps import only the core index",
-  "description": "When app code is saved, fail if it imports a deep core path or reaches into packages/.",
-  "version": "1",
-  "when": { "type": "fileEdited", "patterns": ["apps/**/*.ts", "apps/**/*.js", "apps/**/*.mjs"] },
-  "then": { "type": "runCommand", "command": "node scripts/check-app-imports.mjs" }
-}

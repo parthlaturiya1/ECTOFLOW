@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Apps import only the core index",
+      "description": "When app code is saved, fail if it imports a deep core path or reaches into packages/.",
+      "trigger": "PostFileSave",
+      "matcher": "(apps/.*[^/]*\\.ts$|apps/.*[^/]*\\.js$|apps/.*[^/]*\\.mjs$)",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-app-imports.mjs"
+      },
+      "enabled": true
+    }
+  ]
+}
