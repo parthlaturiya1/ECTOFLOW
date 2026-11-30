@@ -1,4 +1,4 @@
-export { append, verify, canonical, GENESIS } from "./log";
+export { append, verify, canonical, GENESIS, LogError } from "./log";
 export { createState, apply, replay } from "./state";
 export { reconcile } from "./reconcile";
 export type {

@@ -8,6 +8,8 @@ export interface EventBody {
   device: string;
   type: EventType;
   payload: { [k: string]: Json };
+  /** Optional. Two real events with the same ts, device, type and payload need different nonces. */
+  nonce?: string;
 }
 
 /** A body plus its place in the hash chain. */

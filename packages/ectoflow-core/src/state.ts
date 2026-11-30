@@ -15,7 +15,7 @@ export function apply(s: GridState, e: EventBody): GridState {
   const p = e.payload;
   const id = p.id;
   if (typeof id !== "string") return s;
-  const cur = s.entities[id];
+  const cur = Object.hasOwn(s.entities, id) ? s.entities[id] : undefined;
   const next = (en: GridState["entities"]): GridState => ({ ...s, entities: en });
   switch (e.type) {
     case "spawn": {
