@@ -65,5 +65,5 @@ describe(".kiro guards", () => {
     expect(node("scripts/check-app-imports.mjs", d).status).toBe(1);
     writeFileSync(join(d, "a/bad.ts"), 'import { x } from "../../packages/ectoflow-core/src/index";\n');
     expect(node("scripts/check-app-imports.mjs", d).status).toBe(1);
-  });
+  }, 30000); // starts node three times; the default 5 s can fail on a busy machine
 });
