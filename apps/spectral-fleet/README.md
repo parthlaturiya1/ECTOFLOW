@@ -1,3 +1,3 @@
 # spectral-fleet
 
-Stub. Built in a later step on top of `@ectoflow/core`.
+Crisis map on @ectoflow/core. See docs/B3-REPORT.md for run commands.
