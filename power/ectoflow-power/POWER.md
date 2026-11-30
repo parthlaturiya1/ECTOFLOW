@@ -18,7 +18,7 @@ EctoFlow keeps app state as a **hash-chained, tamper-evident, not signed** event
 | `reconcile_logs` | `pathA`, `pathB`, optional `outPath` | `{ok,count,head,ignoredIds,wrote}`. Writes only if `outPath` is given. |
 | `explain_head` | `path` | `{count,devices,head,firstTs,lastTs,kernel}` |
 
-Paths are relative to the workspace root. Files outside it, folders, and files over 5 MB are refused with a plain error.
+The workspace root is `ECTOFLOW_WORKSPACE_ROOT` if set, else the nearest folder above the server (or its working folder) that holds `.kiro` or `.git`, else the working folder. Paths are relative to that root (a path relative to the power folder works too), or absolute inside it. Files outside it, folders, and files over 5 MB are refused with a plain error.
 
 ## Rules for Kiro
 

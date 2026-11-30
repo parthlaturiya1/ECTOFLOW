@@ -12,7 +12,7 @@ A log is hash-chained, tamper-evident, not signed.
 
 ## Safety limits
 
-- Reads only under the workspace root (`ECTOFLOW_WORKSPACE_ROOT`, default: the folder Kiro starts the server in). `..`, absolute paths outside it, and symlinks that lead out are refused.
+- Reads only under the workspace root: `ECTOFLOW_WORKSPACE_ROOT` if set, else the nearest folder above the working folder (or the script) that has `.kiro` or `.git`, else the working folder. Kiro starts the server inside `power/ectoflow-power`, so a repo-relative path like `power/ectoflow-power/samples/tampered.json` works. A path relative to the power folder works too. `..`, absolute paths outside it, and symlinks that lead out are refused.
 - Max file size 5 MB. Only files, never folders.
 - `outPath` must be a new `.json` file in an existing folder. It never overwrites.
 - Every failure is an MCP error result with a short message. The server does not exit.

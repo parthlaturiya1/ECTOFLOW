@@ -11,3 +11,4 @@
 - **R9** The power shall describe the log as hash-chained, tamper-evident, not signed.
 - **R10** The power shall ship `POWER.md`, `plugin.json`, `mcp.json`, steering, README install steps and sample logs (one good pair, one tampered), and shall define no hooks.
 - **R11** Where the user adds an app, the power shall tell Kiro to add a spec under `.kiro/specs/<app>` with EARS requirements.
+- **R12** The server shall pick the workspace root as `ECTOFLOW_WORKSPACE_ROOT` if set, else the nearest ancestor of its working folder (then of its own script folder) that holds `.kiro` or `.git`, else its working folder. A relative path shall resolve against that root, then against the power folder. Nothing outside the root is read.

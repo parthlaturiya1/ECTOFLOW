@@ -9,6 +9,7 @@ import { buildSync } from "esbuild";
 const pkg = fileURLToPath(new URL("..", import.meta.url));
 let tmp: string;
 let proc: ChildProcessWithoutNullStreams;
+let proc2: ChildProcessWithoutNullStreams;
 const pending = new Map<number, (m: any) => void>();
 let buf = "";
 
@@ -33,7 +34,7 @@ beforeAll(() => {
     }
   });
 });
-afterAll(() => { proc?.kill(); rmSync(tmp, { recursive: true, force: true }); });
+afterAll(() => { proc?.kill(); proc2?.kill(); rmSync(tmp, { recursive: true, force: true }); });
 
 describe("stdio MCP server", () => {
   it("initialize, tools/list shows exactly 3 tools, tools/call verifies a log", async () => {
@@ -53,5 +54,25 @@ describe("stdio MCP server", () => {
 
     const again = await call(5, "tools/call", { name: "explain_head", arguments: { path: "tampered.json" } });
     expect(again.result.isError).toBe(true); // still alive after an error
+  }, 30000);
+});
+
+describe("stdio MCP server started like Kiro does (cwd = power folder, no env)", () => {
+  it("verifies a repo-relative path and refuses an escape", async () => {
+    const bundle = join(tmp, "server.mjs");
+    proc2 = spawn(process.execPath, [bundle], { cwd: pkg, env: { ...process.env, ECTOFLOW_WORKSPACE_ROOT: "" } });
+    let out = "";
+    const ask = (id: number, method: string, params: object) => new Promise<any>((res, rej) => {
+      const t = setTimeout(() => rej(new Error("timeout " + method)), 15000);
+      const on = (d: Buffer) => { out += d; for (const l of out.split("\n")) { if (!l.trim()) continue; try { const m = JSON.parse(l); if (m.id === id) { clearTimeout(t); proc2.stdout.off("data", on); out = ""; res(m); } } catch { /* partial line */ } } };
+      proc2.stdout.on("data", on);
+      proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+    });
+    await ask(1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "0" } });
+    proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+    const r = await ask(2, "tools/call", { name: "verify_log", arguments: { path: "power/ectoflow-power/samples/tampered.json" } });
+    expect(JSON.parse(r.result.content[0].text)).toEqual({ ok: false, index: 1, reason: "bad id" });
+    const bad = await ask(3, "tools/call", { name: "verify_log", arguments: { path: "../../../x.json" } });
+    expect(bad.result.isError).toBe(true);
   }, 30000);
 });

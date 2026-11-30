@@ -80,7 +80,7 @@ Measured on 2026-11-30: 83 tests in 11 files pass. Build sizes: spectral-fleet J
 | `reconcile_logs` | `pathA`, `pathB`, optional `outPath` | merged count, head, ignored ids. Writes a file only if `outPath` is given, and never overwrites. |
 | `explain_head` | `path` | count, devices, head, first and last `ts`, kernel version |
 
-Paths stay inside the workspace root. Folders, symlinks out, and files over 5 MB are refused. Sample logs (one good pair, one tampered) are in `power/ectoflow-power/samples/`. This workspace already registers the server in `.kiro/settings/mcp.json`.
+Paths stay inside the workspace root (the repo folder, found by its `.kiro` or `.git`; override with `ECTOFLOW_WORKSPACE_ROOT`). Folders, symlinks out, and files over 5 MB are refused. Sample logs (one good pair, one tampered) are in `power/ectoflow-power/samples/`. This workspace already registers the server in `.kiro/settings/mcp.json`.
 
 ## Kiro features used
 

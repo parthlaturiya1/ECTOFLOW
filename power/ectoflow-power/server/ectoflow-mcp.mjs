@@ -2979,7 +2979,7 @@ var require_compile = __commonJS({
       const schOrFunc = root2.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve2.call(this, root2, ref);
+      let _sch = resolve3.call(this, root2, ref);
       if (_sch === void 0) {
         const schema = (_a = root2.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3006,7 +3006,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve2(root2, ref) {
+    function resolve3(root2, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3870,7 +3870,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve2(baseURI, relativeURI, options) {
+    function resolve3(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -4261,7 +4261,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve2,
+      resolve: resolve3,
       resolveComponent,
       equal,
       serialize: serialize2,
@@ -19378,7 +19378,7 @@ var Protocol = class {
           return;
         }
         const pollInterval = task2.pollInterval ?? this._options?.defaultTaskPollInterval ?? 1e3;
-        await new Promise((resolve2) => setTimeout(resolve2, pollInterval));
+        await new Promise((resolve3) => setTimeout(resolve3, pollInterval));
         options?.signal?.throwIfAborted();
       }
     } catch (error2) {
@@ -19395,7 +19395,7 @@ var Protocol = class {
    */
   request(request, resultSchema, options) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, task, relatedTask } = options ?? {};
-    return new Promise((resolve2, reject) => {
+    return new Promise((resolve3, reject) => {
       const earlyReject = (error2) => {
         reject(error2);
       };
@@ -19473,7 +19473,7 @@ var Protocol = class {
           if (!parseResult.success) {
             reject(parseResult.error);
           } else {
-            resolve2(parseResult.data);
+            resolve3(parseResult.data);
           }
         } catch (error2) {
           reject(error2);
@@ -19735,12 +19735,12 @@ var Protocol = class {
       }
     } catch {
     }
-    return new Promise((resolve2, reject) => {
+    return new Promise((resolve3, reject) => {
       if (signal.aborted) {
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
         return;
       }
-      const timeoutId = setTimeout(resolve2, interval);
+      const timeoutId = setTimeout(resolve3, interval);
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
@@ -20880,7 +20880,7 @@ var McpServer = class {
     let task = createTaskResult.task;
     const pollInterval = task.pollInterval ?? 5e3;
     while (task.status !== "completed" && task.status !== "failed" && task.status !== "cancelled") {
-      await new Promise((resolve2) => setTimeout(resolve2, pollInterval));
+      await new Promise((resolve3) => setTimeout(resolve3, pollInterval));
       const updatedTask = await extra.taskStore.getTask(taskId);
       if (!updatedTask) {
         throw new McpError(ErrorCode.InternalError, `Task ${taskId} not found during polling`);
@@ -21544,16 +21544,20 @@ var StdioServerTransport = class {
     this.onclose?.();
   }
   send(message) {
-    return new Promise((resolve2) => {
+    return new Promise((resolve3) => {
       const json = serializeMessage(message);
       if (this._stdout.write(json)) {
-        resolve2();
+        resolve3();
       } else {
-        this._stdout.once("drain", resolve2);
+        this._stdout.once("drain", resolve3);
       }
     });
   }
 };
+
+// src/server.ts
+import { dirname as dirname2, resolve as resolve2 } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // src/tools.ts
 import { existsSync, realpathSync, statSync, readFileSync, writeFileSync } from "node:fs";
@@ -22044,18 +22048,32 @@ var serialize = (log) => JSON.stringify(log);
 var MAX_BYTES = 5 * 1024 * 1024;
 var ToolError = class extends Error {
 };
-function inside(root2, p) {
+function markerAbove(from) {
+  for (let d = resolve(from); ; d = dirname(d)) {
+    if (existsSync(join(d, ".kiro")) || existsSync(join(d, ".git"))) return d;
+    if (dirname(d) === d) return null;
+  }
+}
+function findRoot(env, cwd, scriptDir) {
+  if (env.ECTOFLOW_WORKSPACE_ROOT) return resolve(cwd, env.ECTOFLOW_WORKSPACE_ROOT);
+  return markerAbove(cwd) ?? markerAbove(scriptDir) ?? resolve(cwd);
+}
+function inside(root2, p, alt2) {
   if (typeof p !== "string" || p.length === 0 || p.length > 1024 || p.includes("\0")) throw new ToolError("path must be a non-empty string");
   const realRoot = realpathSync(root2);
-  const full = resolve(realRoot, p);
+  let full = resolve(realRoot, p);
+  if (alt2 !== void 0 && !isAbsolute(p) && !existsSync(full)) {
+    const second = resolve(alt2, p);
+    if (existsSync(second)) full = second;
+  }
   let probe = full;
   while (!existsSync(probe)) probe = dirname(probe);
   const rel = relative(realRoot, realpathSync(probe));
   if (rel.startsWith("..") || isAbsolute(rel)) throw new ToolError(`path is outside the workspace root: ${p}`);
   return join(realpathSync(probe), relative(probe, full));
 }
-function loadLog(root2, p) {
-  const file = inside(root2, p);
+function loadLog(root2, p, alt2) {
+  const file = inside(root2, p, alt2);
   if (!existsSync(file) || !statSync(file).isFile()) throw new ToolError(`not a file: ${String(p)}`);
   const size = statSync(file).size;
   if (size > MAX_BYTES) throw new ToolError(`file is ${size} bytes, the limit is ${MAX_BYTES}`);
@@ -22071,30 +22089,30 @@ var TamperedLog = class extends ToolError {
     this.reason = reason;
   }
 };
-function verifyLog(root2, args) {
+function verifyLog(root2, args, alt2) {
   try {
-    const log = loadLog(root2, args.path);
+    const log = loadLog(root2, args.path, alt2);
     return { ok: true, count: log.length, head: head(log) };
   } catch (e) {
     if (e instanceof TamperedLog) return { ok: false, index: e.index, reason: e.reason };
     throw e;
   }
 }
-function reconcileLogs(root2, args) {
-  const out = args.outPath === void 0 ? void 0 : inside(root2, args.outPath);
+function reconcileLogs(root2, args, alt2) {
+  const out = args.outPath === void 0 ? void 0 : inside(root2, args.outPath, alt2);
   if (out !== void 0) {
     if (!out.endsWith(".json")) throw new ToolError("outPath must end with .json");
     if (existsSync(out)) throw new ToolError(`outPath already exists, not overwriting: ${args.outPath}`);
     if (!existsSync(dirname(out))) throw new ToolError(`folder for outPath does not exist: ${basename(dirname(out))}`);
   }
-  const a = loadLog(root2, args.pathA);
-  const b = loadLog(root2, args.pathB);
+  const a = loadLog(root2, args.pathA, alt2);
+  const b = loadLog(root2, args.pathB, alt2);
   const { log, ignored } = reconcile(a, b);
   if (out !== void 0) writeFileSync(out, serialize(log), { flag: "wx" });
   return { ok: true, count: log.length, head: head(log), ignoredIds: ignored.map((e) => e.id), wrote: out !== void 0 ? args.outPath : null };
 }
-function explainHead(root2, args) {
-  const log = loadLog(root2, args.path);
+function explainHead(root2, args, alt2) {
+  const log = loadLog(root2, args.path, alt2);
   return {
     ok: true,
     count: log.length,
@@ -22107,10 +22125,12 @@ function explainHead(root2, args) {
 }
 
 // src/server.ts
-var root = process.env.ECTOFLOW_WORKSPACE_ROOT || process.cwd();
+var here = dirname2(fileURLToPath(import.meta.url));
+var root = findRoot(process.env, process.cwd(), here);
+var alt = resolve2(here, "..");
 var wrap = (fn) => async (args) => {
   try {
-    return { content: [{ type: "text", text: JSON.stringify(fn(root, args)) }] };
+    return { content: [{ type: "text", text: JSON.stringify(fn(root, args, alt)) }] };
   } catch (e) {
     const msg = e instanceof ToolError ? e.message : `internal error: ${e instanceof Error ? e.name : "unknown"}`;
     return { isError: true, content: [{ type: "text", text: msg }] };

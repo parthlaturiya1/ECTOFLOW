@@ -8,4 +8,5 @@
 - [x] 6. Handler tests and one stdio end-to-end test (R2 to R8)
 - [x] 7. `POWER.md`, `plugin.json`, `mcp.json`, steering, skill, README (R1, R9, R10, R11)
 - [x] 8. Workspace `.kiro/settings/mcp.json` entry (R2)
+- [x] 8b. Root found from `.kiro`/`.git`, repo-relative paths work when Kiro starts the server in the power folder (R12, B15)
 - [ ] 9. Load the Power in the real Kiro IDE and check the 3 tools show (R2). Not done: needs the IDE.

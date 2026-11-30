@@ -1,10 +1,10 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { head, parseLog, KERNEL_INFO } from "@ectoflow/core";
-import { explainHead, reconcileLogs, ToolError, verifyLog, MAX_BYTES } from "../src/tools";
+import { explainHead, reconcileLogs, ToolError, verifyLog, findRoot, MAX_BYTES } from "../src/tools";
 
 const samples = fileURLToPath(new URL("../samples/", import.meta.url));
 let tmp: string;
@@ -82,5 +82,38 @@ describe("explain_head", () => {
   it("handles an empty log", () => {
     writeFileSync(join(tmp, "e.json"), "[]");
     expect(explainHead(tmp, { path: "e.json" })).toMatchObject({ count: 0, devices: [], firstTs: null, lastTs: null });
+  });
+});
+
+describe("workspace root (R12)", () => {
+  const power = fileURLToPath(new URL("..", import.meta.url));
+  const repo = resolve(power, "..", "..");
+  const scriptDir = join(power, "server");
+
+  it("started in the power folder, finds the repo root and takes the repo-relative path from the owner's chat", () => {
+    const root = findRoot({}, power, scriptDir);
+    expect(root).toBe(repo);
+    expect(verifyLog(root, { path: "power/ectoflow-power/samples/tampered.json" }, power)).toEqual({ ok: false, index: 1, reason: "bad id" });
+  });
+  it("accepts an absolute path inside the repo", () => {
+    const root = findRoot({}, power, scriptDir);
+    expect(verifyLog(root, { path: join(power, "samples", "device-a.json") }, power)).toMatchObject({ ok: true, count: 3 });
+  });
+  it("falls back to the power folder for a path relative to it", () => {
+    const root = findRoot({}, power, scriptDir);
+    expect(verifyLog(root, { path: "samples/device-a.json" }, power)).toMatchObject({ ok: true, count: 3 });
+  });
+  it("still refuses an escape", () => {
+    const root = findRoot({}, power, scriptDir);
+    for (const p of ["../../../outside.json", join(tmp, "x.json"), "power/../../x.json"]) {
+      expect(() => verifyLog(root, { path: p }, power)).toThrow(/outside the workspace root/);
+    }
+  });
+  it("ECTOFLOW_WORKSPACE_ROOT wins; otherwise the nearest .git or .kiro folder above the cwd", () => {
+    expect(findRoot({ ECTOFLOW_WORKSPACE_ROOT: samples }, power, scriptDir)).toBe(resolve(samples));
+    mkdirSync(join(tmp, "r", ".git"), { recursive: true });
+    mkdirSync(join(tmp, "r", "a", "b"), { recursive: true });
+    expect(findRoot({}, join(tmp, "r", "a", "b"), scriptDir)).toBe(join(tmp, "r"));
+    // shortcut: the "no marker anywhere, use the cwd" branch is untested, because a home folder with .kiro sits above every temp folder on the dev machine.
   });
 });

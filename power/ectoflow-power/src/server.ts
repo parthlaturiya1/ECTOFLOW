@@ -1,15 +1,20 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { explainHead, reconcileLogs, ToolError, verifyLog } from "./tools";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { explainHead, findRoot, reconcileLogs, ToolError, verifyLog } from "./tools";
 
-// Files are read only under this folder. Kiro passes it in mcp.json; the fallback is the folder Kiro starts us in.
-const root = process.env.ECTOFLOW_WORKSPACE_ROOT || process.cwd();
+// Files are read only under this folder: ECTOFLOW_WORKSPACE_ROOT, else the nearest .kiro/.git folder above the cwd or this script, else the cwd (R12).
+// Kiro starts the server inside the power folder, so a path relative to that folder also works.
+const here = dirname(fileURLToPath(import.meta.url));
+const root = findRoot(process.env, process.cwd(), here);
+const alt = resolve(here, "..");
 
-type Handler<A> = (root: string, args: A) => object;
+type Handler<A> = (root: string, args: A, alt?: string) => object;
 const wrap = <A>(fn: Handler<A>) => async (args: A) => {
   try {
-    return { content: [{ type: "text" as const, text: JSON.stringify(fn(root, args)) }] };
+    return { content: [{ type: "text" as const, text: JSON.stringify(fn(root, args, alt)) }] };
   } catch (e) {
     // Never throw out of the server: every failure becomes an error result with a short message.
     const msg = e instanceof ToolError ? e.message : `internal error: ${e instanceof Error ? e.name : "unknown"}`;
