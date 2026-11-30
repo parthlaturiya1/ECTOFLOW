@@ -28,7 +28,7 @@ h1{margin:0;font:700 clamp(20px,3.2vw,30px)/1 var(--serif);letter-spacing:.22em;
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px clamp(12px,3vw,28px) 28px;max-width:1500px;margin:auto}
 .stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#05040a;box-shadow:0 0 0 1px #000,0 20px 60px #0009,0 0 60px #4c1d9533}
 #map{display:block;width:100%;touch-action:manipulation}
-.nosig{min-height:22px;margin:8px 0 0;text-align:center;font:700 12px var(--serif);letter-spacing:.22em;color:var(--bad);text-shadow:0 0 12px var(--bad);opacity:0;transition:opacity .4s}
+.nosig{min-height:30px;margin:8px 0 0;padding:5px 10px;text-align:center;font:700 18px var(--serif);letter-spacing:.14em;color:#ffd0d8;background:#3a0a16;border:1px solid #ff4d6d;border-radius:8px;text-shadow:0 0 10px #ff4d6d;opacity:0;transition:opacity .4s}
 body.dark .nosig{opacity:1;animation:blink 1.6s steps(2) infinite}
 body.dark .stage{border-color:#6b2338;box-shadow:0 0 0 1px #000,0 0 70px #ff4d6d33}
 .scrubtag{position:absolute;top:10px;right:10px;background:#3b1e7a;border:1px solid var(--vio);border-radius:8px;padding:3px 10px;font:700 11px var(--serif);letter-spacing:.2em}
@@ -77,15 +77,15 @@ code{font:12px ui-monospace,Consolas,monospace;color:#cbbff0;overflow:hidden;tex
   .seg button{padding:7px 10px}.switch{gap:6px;padding:3px 10px 3px 3px}.knob{width:22px;height:22px}.switch .lbl{font-size:11px;letter-spacing:.06em}
   .controls .ghostbtn{padding:7px 9px;font-size:13px;white-space:nowrap}
   .layout{padding:8px 6px 20px;gap:12px}.stage{border-radius:10px}
-  .nosig{font-size:11px;letter-spacing:.12em}.caption{font-size:15px}
+  .nosig{font-size:14px;letter-spacing:.02em;padding:4px 6px}.caption{font-size:15px}
 }
 @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side,.mapcol{min-width:0}.controls{width:100%}.brand p{display:none}}
 @media (min-width:901px){
   .top{padding-top:8px;padding-bottom:8px}.ghost{font-size:28px}
   .layout{padding-top:10px;padding-bottom:10px;gap:14px}
-  .stage{max-width:calc((100vh - 235px) * 16 / 9);margin-inline:auto;width:100%}
+  .stage{max-width:calc((100vh - 250px) * 16 / 9);margin-inline:auto;width:100%}
   .caption{min-height:24px;margin:2px 2px 6px;font-size:16px}
-  .nosig{min-height:16px;margin-top:4px}
+  .nosig{min-height:26px;margin-top:4px;padding:3px 10px;font-size:17px}
   .side{gap:6px}.side h2{margin-top:2px}
   .badge{padding:8px 12px}
   .dropped{max-height:128px;overflow:auto}

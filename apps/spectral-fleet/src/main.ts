@@ -58,8 +58,10 @@ function refresh() {
   const v = eng.verify(device);
   const badge = $("badge");
   badge.className = "badge " + (v.ok ? "ok" : "bad");
-  $("badgeTxt").textContent = v.ok ? "Chain intact" : "CHAIN BROKEN";
-  $("badgeSub").textContent = v.ok ? `${log.length} events, every link checks out. Tamper-evident, not signed.` : `event ${v.index}: ${v.reason}`;
+  // During a blackout each device has its own chain, so say "both" instead of one lone green line.
+  const both = eng.blackout && eng.verify("hq").ok && eng.verify("field").ok;
+  $("badgeTxt").textContent = v.ok ? (both ? "Both chains intact" : "Chain intact") : "CHAIN BROKEN";
+  $("badgeSub").textContent = v.ok ? (both ? `HQ ${eng.logs.hq.length} and Field ${eng.logs.field.length} events, each chain checks out. Tamper-evident, not signed.` : `${log.length} events, every link checks out. Tamper-evident, not signed.`) : `event ${v.index}: ${v.reason}`;
   kernel.footer(log);
   $("headHq").textContent = short(eng.head("hq")); $("headHq").title = eng.head("hq");
   $("headFd").textContent = short(eng.head("field")); $("headFd").title = eng.head("field");
@@ -173,8 +175,9 @@ $("exportLog").onclick = () => download(`spectral-fleet-${device}.log.json`, eng
 $("importLog").onchange = async (ev) => {
   const f = (ev.target as HTMLInputElement).files?.[0];
   if (!f) return;
+  const before = eng.logs[device].length;
   const r = eng.importLog(device, await f.text());
-  msg(r.error ? "Import " + r.error : "Log imported."); refresh();
+  msg(r.error ? "Import " + r.error : eng.logs[device].length < before ? "Log imported (shorter than before)." : "Log imported."); refresh();
 };
 
 canvas.onclick = (ev) => {
