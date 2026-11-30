@@ -1,9 +1,10 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "ectoflow": {
+      "type": "stdio",
       "command": "node",
-      "args": ["server/ectoflow-mcp.mjs"],
-      "autoApprove": ["verify_log", "explain_head"]
+      "args": ["server/ectoflow-mcp.mjs"]
     }
   }
 }
