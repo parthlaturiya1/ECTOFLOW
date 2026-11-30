@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ectoflow": {
+      "command": "node",
+      "args": ["server/ectoflow-mcp.mjs"],
+      "autoApprove": ["verify_log", "explain_head"]
+    }
+  }
+}
