@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { head, verify, replay, type EventBody } from "@ectoflow/core";
+import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz } from "../src/synth";
+import { Session, demoScript, DEMO_MS, exportPreset, importPreset, provenance, runDemo, stateAtSeq } from "../src/session";
+
+const ev = (type: string, payload: Record<string, number | string>, ts = 1): EventBody => ({ ts, device: "t", type, payload });
+
+describe("reducer", () => {
+  it("accepts a param in range and rejects the rest with the same object", () => {
+    const ok = reducer(initial, ev("param", { id: "cutoff", value: 0.9 }));
+    expect(ok.params.cutoff).toBe(0.9);
+    for (const bad of [{ id: "cutoff", value: 1.5 }, { id: "cutoff", value: -0.1 }, { id: "cutoff", value: "x" }, { id: "constructor", value: 0.5 }, { id: "__proto__", value: 0.5 }])
+      expect(reducer(initial, ev("param", bad))).toBe(initial);
+  });
+  it("tracks notes and pad, rejects double on and stray off", () => {
+    let s = reducer(initial, ev("noteOn", { note: 60 }));
+    expect(s.notes).toEqual([60]);
+    expect(reducer(s, ev("noteOn", { note: 60 }))).toBe(s);
+    expect(reducer(s, ev("noteOff", { note: 61 }))).toBe(s);
+    expect(reducer(s, ev("noteOn", { note: 5 }))).toBe(s);
+    s = reducer(reducer(s, ev("noteOn", { note: 55 })), ev("noteOff", { note: 60 }));
+    expect(s.notes).toEqual([55]);
+    expect(reducer(s, ev("pad", { x: 0.2, y: 0.3, down: 1 })).pad).toEqual({ x: 0.2, y: 0.3, down: true });
+    expect(reducer(s, ev("pad", { x: 2, y: 0.3, down: 1 }))).toBe(s);
+  });
+  it("applies every preset by name only", () => {
+    for (const n of PRESET_NAMES) expect(reducer(initial, ev("preset", { name: n })).preset).toBe(n);
+    expect(reducer(initial, ev("preset", { name: "toString" }))).toBe(initial);
+  });
+});
+
+describe("audio mapping (pure)", () => {
+  it("caps master gain and maps pad to pitch and filter", () => {
+    const loud = reducer(initial, ev("param", { id: "volume", value: 1 }));
+    expect(toAudio(loud).master).toBeLessThanOrEqual(MASTER_CAP);
+    const left = toAudio({ ...initial, pad: { x: 0, y: 0.5, down: true } });
+    const right = toAudio({ ...initial, pad: { x: 1, y: 0.5, down: true } });
+    expect(left.voices[0].hz).toBeCloseTo(midiHz(48));
+    expect(right.voices[0].hz).toBeCloseTo(midiHz(84));
+    const top = toAudio({ ...initial, pad: { x: 0.5, y: 0, down: true } }).cutoff;
+    const bottom = toAudio({ ...initial, pad: { x: 0.5, y: 1, down: true } }).cutoff;
+    expect(top).toBeGreaterThan(bottom);
+    expect(toAudio(initial).voices).toEqual([]);
+  });
+});
+
+describe("session, replay, presets", () => {
+  it("logs only accepted events and the chain verifies", () => {
+    const s = new Session();
+    expect(s.param("cutoff", 2)).toBe(false);
+    expect(s.param("cutoff", 0.7)).toBe(true);
+    expect(s.noteOn(60)).toBe(true);
+    expect(s.noteOn(60)).toBe(false);
+    expect(s.store.log().length).toBe(2);
+    expect(verify(s.store.log()).ok).toBe(true);
+  });
+  it("demo is sorted, 30 s, and replayUntil by seq matches the live state", () => {
+    const steps = demoScript();
+    expect(steps.every((st, i) => i === 0 || steps[i - 1].t <= st.t)).toBe(true);
+    expect(steps[steps.length - 1].t).toBeLessThanOrEqual(DEMO_MS);
+    const s = new Session(); runDemo(s);
+    const log = s.store.log();
+    expect(log.length).toBeGreaterThan(150);
+    expect(verify(log).ok).toBe(true);
+    expect(stateAtSeq(log, log.length - 1)).toEqual(s.state);
+    expect(replay(log, reducer, initial)).toEqual(s.state);
+    expect(stateAtSeq(log, -1)).toEqual(initial);
+    expect(s.state.notes).toEqual([]); // every note ends
+    expect(provenance(log).map((p) => p.name)).toEqual(["Crypt Organ", "Haunted Bell", "Theremin Ghost", "Graveyard Pad"]);
+  });
+  it("export then import gives the same log, head and settings", () => {
+    const s = new Session(); runDemo(s, 12000);
+    const text = exportPreset(s.store.log());
+    const r = importPreset(text);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.head).toBe(s.store.head()); expect(r.log).toEqual(s.store.log()); expect(r.settings).toEqual(s.state.params); }
+    expect(text).toContain("not signed");
+  });
+  it("detects a changed event, a cut log, a wrong head and junk", () => {
+    const s = new Session(); runDemo(s, 12000);
+    const f = JSON.parse(exportPreset(s.store.log()));
+    const edit = structuredClone(f); edit.log[3].payload.note = 99;
+    const cut = structuredClone(f); cut.log.pop();
+    const badHead = structuredClone(f); badHead.head = head([]);
+    const reorder = structuredClone(f); [reorder.log[2], reorder.log[3]] = [reorder.log[3], reorder.log[2]];
+    for (const x of [edit, cut, badHead, reorder]) expect(importPreset(JSON.stringify(x)).ok).toBe(false);
+    for (const junk of ["", "{", "null", "[]", '{"format":"nope"}']) expect(importPreset(junk).ok).toBe(false);
+  });
+  it("a loaded session continues the same chain", () => {
+    const s = new Session(); runDemo(s, 3000);
+    const r = importPreset(exportPreset(s.store.log()));
+    if (!r.ok) throw new Error("import");
+    const s2 = new Session(r.log);
+    s2.param("cutoff", 0.2);
+    expect(verify(s2.store.log()).ok).toBe(true);
+    expect(s2.store.log().length).toBe(r.log.length + 1);
+  });
+});
