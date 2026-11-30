@@ -9,6 +9,12 @@ export class LogError extends Error {}
 
 const isInt = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && !Object.is(n, -0);
 const isHash = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
+/** A high or low surrogate with no partner. Such a string cannot be written as UTF-8, so two different strings could hash the same. */
+const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const text = (s: string): string => {
+  if (LONE.test(s)) throw new LogError("lone surrogate in string");
+  return JSON.stringify(s);
+};
 const hex = (text: string) => bytesToHex(sha256(utf8ToBytes(text)));
 
 /** JSON with sorted keys. Throws LogError on undefined, NaN, Infinity, -0, functions, bigint, symbols, cycles, array holes, and non-plain objects (Date, Map, class instances). */
@@ -26,10 +32,11 @@ export function canonical(v: Json, depth = 0): string {
     const proto = Object.getPrototypeOf(v);
     if (proto !== Object.prototype && proto !== null) throw new LogError("not a plain object");
     const o = v as { [k: string]: Json };
-    return "{" + Object.keys(o).sort().map((k) => JSON.stringify(k) + ":" + canonical(o[k], depth + 1)).join(",") + "}";
+    return "{" + Object.keys(o).sort().map((k) => text(k) + ":" + canonical(o[k], depth + 1)).join(",") + "}";
   }
   if (typeof v === "number" && (!Number.isFinite(v) || Object.is(v, -0))) throw new LogError("bad number");
-  if (v === null || typeof v === "boolean" || typeof v === "number" || typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "string") return text(v);
+  if (v === null || typeof v === "boolean" || typeof v === "number") return JSON.stringify(v);
   throw new LogError("not JSON: " + typeof v);
 }
 
@@ -37,7 +44,7 @@ export function canonical(v: Json, depth = 0): string {
 function bodyKey(b: EventBody): string {
   if (!b || typeof b !== "object") throw new LogError("body is not an object");
   if (!isInt(b.ts) || b.ts < 0) throw new LogError("ts must be a non-negative integer");
-  if (typeof b.device !== "string" || typeof b.type !== "string") throw new LogError("device and type must be strings");
+  if (typeof b.device !== "string" || !b.device || typeof b.type !== "string") throw new LogError("device must be a non-empty string and type a string");
   if (b.nonce !== undefined && typeof b.nonce !== "string") throw new LogError("nonce must be a string");
   if (!b.payload || typeof b.payload !== "object" || Array.isArray(b.payload)) throw new LogError("payload must be an object");
   const k: { [k: string]: Json } = { ts: b.ts, device: b.device, type: b.type, payload: b.payload as { [k: string]: Json } };

@@ -20,3 +20,4 @@ Words follow EARS: Ubiquitous, Event-driven (When), State-driven (While), Unwant
 - **R16** The core shall be at most 700 lines, and each file at most 250 lines.
 - **R17** The core shall describe the log as hash-chained and tamper-evident, and shall not claim it is signed.
 - **R18** The `.kiro` folder shall not be matched by `.gitignore`.
+- **R19** If a string (value or key) holds a lone surrogate, or `device` is empty, then `append`, `canonical` and `dispatch` shall throw `LogError` and `verify` and `parseLog` shall fail. Test: `test/strings.test.ts`.

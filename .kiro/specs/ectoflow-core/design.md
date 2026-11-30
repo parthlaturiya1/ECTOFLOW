@@ -48,3 +48,5 @@ Union by `id`, sort by (`ts`, `device`, source `seq`, `id`), re-chain. Equal bod
 - B5 tests in `test/hardening.test.ts` (K1-K8, `dispatchIfAccepted`, `reasons`, `KERNEL_INFO`).
 - Toy synth reducer in `test/reducer.test.ts`, imports only `index.ts`.
 - Guards in `test/guards.test.ts`: R15, R16, R18, hook files.
+
+**Strings (J3).** A lone surrogate (half of an emoji) cannot be written as UTF-8, so two different strings would hash the same. `canonical` refuses it, in values and keys. An empty `device` is refused in the body check. Both throw `LogError`; `verify` and `parseLog` therefore fail on such a log. Test: `test/strings.test.ts`.
