@@ -1,0 +1,9 @@
+{
+  "name": "ectoflow",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": { "test": "vitest run", "typecheck": "tsc -p tsconfig.json --noEmit" },
+  "devDependencies": { "typescript": "^5.6.0", "vitest": "^2.1.0", "fast-check": "^3.23.0", "@types/node": "^22.0.0" }
+}
