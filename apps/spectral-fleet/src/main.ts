@@ -1,4 +1,5 @@
-import { Engine, type Device, type Until } from "./engine";
+import { Engine, kernelHook, type Device, type Until } from "./engine";
+import { mountKernelBadge } from "./kernelBadge";
 import { applyStep, DEMO_MS, DEMO_SCRIPT } from "./demo";
 import { buildManifest } from "./manifest";
 import { vehicleKind, H, W } from "./fleet";
@@ -6,6 +7,8 @@ import { cellAt, draw } from "./render";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const eng = new Engine();
+const kernel = mountKernelBadge(document.querySelector(".mapcol") as HTMLElement, $("kchips"));
+kernelHook.call = (fn) => kernel.lit(fn);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let device: Device = "hq";
@@ -55,8 +58,9 @@ function refresh() {
   const v = eng.verify(device);
   const badge = $("badge");
   badge.className = "badge " + (v.ok ? "ok" : "bad");
-  $("badgeTxt").textContent = v.ok ? "Chain verified" : "CHAIN BROKEN";
-  $("badgeSub").textContent = v.ok ? `${log.length} events, every hash checks out` : `event ${v.index}: ${v.reason}`;
+  $("badgeTxt").textContent = v.ok ? "Chain intact" : "CHAIN BROKEN";
+  $("badgeSub").textContent = v.ok ? `${log.length} events, every link checks out. Tamper-evident, not signed.` : `event ${v.index}: ${v.reason}`;
+  kernel.footer(log);
   $("headHq").textContent = short(eng.head("hq")); $("headHq").title = eng.head("hq");
   $("headFd").textContent = short(eng.head("field")); $("headFd").title = eng.head("field");
   $("cntHq").textContent = `${eng.logs.hq.length} ev`; $("cntFd").textContent = `${eng.logs.field.length} ev`;
@@ -66,7 +70,7 @@ function refresh() {
   $("devHq").setAttribute("aria-checked", String(device === "hq"));
   $("devField").setAttribute("aria-checked", String(device === "field"));
   ($("tamper") as HTMLButtonElement).textContent = eng.tampered ? "↺ Restore the event" : "☠ Tamper with an event";
-  ($("demo") as HTMLButtonElement).textContent = demoStart !== null ? "■ Stop demo" : "▶ Play 40 s demo";
+  ($("demo") as HTMLButtonElement).textContent = demoStart !== null ? "■ Stop demo" : "▶ Play demo";
 
   // dropped orders
   const ul = $("dropped"); ul.replaceChildren();
@@ -76,6 +80,8 @@ function refresh() {
     const li = document.createElement("li");
     const em = document.createElement("em"); em.textContent = `${e.device.toUpperCase()} ${e.type}`;
     li.append(em, ` ${String(e.payload.id ?? `${e.payload.x},${e.payload.y}`)} → (${String(e.payload.x)},${String(e.payload.y)}) dropped at ${(e.ts / 1000).toFixed(1)} s`);
+    const why = document.createElement("small"); why.className = "why"; why.textContent = `Why: ${eng.reasons[e.id] ?? "not allowed"}`;
+    li.append(why);
     ul.append(li);
   }
 

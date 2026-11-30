@@ -18,7 +18,7 @@ export function buildManifest(i: ManifestInput): string {
   L.push(`# ${i.title ?? "Crisis Audit Manifest"}`, "");
   L.push(`Generated: ${i.generatedAt}`, "");
   const v = i.verdict;
-  L.push(`Chain verdict: **${v.ok ? "VERIFIED" : "BROKEN"}**` + (v.ok ? "" : ` at event ${v.index}: ${v.reason}`), "");
+  L.push(`Chain verdict: **${v.ok ? "INTACT (tamper-evident, not signed)" : "BROKEN"}**` + (v.ok ? "" : ` at event ${v.index}: ${v.reason}`), "");
   L.push(`Head hash: \`${head(i.log)}\``, `Events: ${i.log.length}`, `Dropped orders (ignored): ${i.ignored.length}`, "");
   if (i.devices) L.push(`Device heads: HQ \`${i.devices.hq}\`, Field \`${i.devices.field}\``, "");
   L.push("This log is hash-chained and tamper-evident. It is not signed.", "");

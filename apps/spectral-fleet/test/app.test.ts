@@ -10,6 +10,14 @@ function run(until = Infinity): Engine {
   return e;
 }
 
+describe("dropped order reasons", () => {
+  it("every dropped order says why", () => {
+    const r = run(26000);
+    expect(r.ignored.map((x) => r.reasons[x.id])).toEqual(r.ignored.map((x) => expect.stringMatching(/road closed|square taken/)));
+    expect(r.ignored.length).toBe(2);
+  });
+});
+
 describe("demo script", () => {
   it("is sorted, fits in 40 s", () => {
     const ts = DEMO_SCRIPT.map((s) => s.t);
@@ -45,7 +53,7 @@ describe("buildManifest", () => {
   it("lists head, every event id and hash, and ignored events", () => {
     expect(md).toContain(head(log));
     for (const ev of log) { expect(md).toContain(ev.id); expect(md).toContain(ev.hash); }
-    expect(md).toContain("VERIFIED");
+    expect(md).toContain("INTACT");
     expect(md).toContain("Dropped orders (ignored): 2");
     expect(md).toContain("drn-1");
   });

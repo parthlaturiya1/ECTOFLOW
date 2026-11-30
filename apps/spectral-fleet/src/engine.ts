@@ -2,9 +2,12 @@ import {
   append, head, parseLog, reconcile, replay, replayUntil, serialize, verify, LogError,
   type ChainedEvent, type EventBody, type Json, type Log, type VerifyResult,
 } from "@ectoflow/core";
-import { createFleet, fleetReducer, type FleetState } from "./fleet";
+import { createFleet, explainFleet, fleetReducer, type FleetState } from "./fleet";
 
 export type Device = "hq" | "field";
+/** The UI sets this to light the kernel chips. Module level so a fresh Engine keeps it. */
+export const kernelHook: { call: (fn: "reconcile" | "verify" | "replayUntil" | "parseLog") => void } = { call: () => {} };
+
 export type Until = { ts: number } | { seq: number } | null;
 
 /** Two devices, two hash-chained logs. Online they get every event; in a blackout each keeps its own. No DOM here. */
@@ -12,6 +15,7 @@ export class Engine {
   logs: Record<Device, Log> = { hq: [], field: [] };
   blackout = false;
   ignored: ChainedEvent[] = [];
+  reasons: Record<string, string> = {}; // event id -> why it was dropped
   merged = false; // true after a reconnect that merged two diverged logs
   private backup: Log | null = null;
   tampered: Device | null = null;
@@ -30,11 +34,12 @@ export class Engine {
 
   setBlackout(on: boolean): { error?: string } {
     if (on === this.blackout) return {};
-    if (on) { this.blackout = true; this.merged = false; this.ignored = []; return {}; }
+    if (on) { this.blackout = true; this.merged = false; this.ignored = []; this.reasons = {}; return {}; }
     try {
-      const r = reconcile(this.logs.hq, this.logs.field, { reducer: fleetReducer, initial: createFleet() });
+      kernelHook.call("reconcile");
+      const r = reconcile(this.logs.hq, this.logs.field, { reducer: fleetReducer, initial: createFleet(), explain: explainFleet });
       this.logs = { hq: r.log, field: r.log };
-      this.ignored = r.ignored;
+      this.ignored = r.ignored; this.reasons = r.reasons;
       this.merged = true;
       this.blackout = false;
       return {};
@@ -45,10 +50,11 @@ export class Engine {
 
   state(device: Device, until: Until = null): FleetState {
     const log = this.logs[device];
+    if (until) kernelHook.call("replayUntil");
     return until ? replayUntil(log, fleetReducer, createFleet(), until) : replay(log, fleetReducer, createFleet());
   }
 
-  verify(device: Device): VerifyResult { return verify(this.logs[device]); }
+  verify(device: Device): VerifyResult { kernelHook.call("verify"); return verify(this.logs[device]); }
   head(device: Device): string { return head(this.logs[device]); }
   diverged(): boolean { return this.head("hq") !== this.head("field"); }
   maxTs(device: Device): number { const l = this.logs[device]; return l.length ? l[l.length - 1].ts : 0; }
@@ -77,6 +83,7 @@ export class Engine {
   importLog(device: Device, text: string): { error?: string } {
     let raw: unknown;
     try { raw = JSON.parse(text); } catch { return { error: "not JSON" }; }
+    kernelHook.call("parseLog");
     const r = parseLog(raw);
     if (!r.ok) return { error: `refused at event ${r.index}: ${r.reason}` };
     this.logs[device] = r.log;

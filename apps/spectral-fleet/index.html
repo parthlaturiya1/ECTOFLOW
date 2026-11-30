@@ -26,9 +26,9 @@
   <section class="mapcol" aria-label="Map">
     <div class="stage" id="stage">
       <canvas id="map" tabindex="0" role="application" aria-label="City map. Choose a vehicle, then press arrow keys to move it, or click a square."></canvas>
-      <div id="nosig" class="nosig" aria-hidden="true">NO SIGNAL · HQ and Field are on their own</div>
       <div id="scrubTag" class="scrubtag" hidden>TIME TRAVEL</div>
     </div>
+    <div id="nosig" class="nosig" aria-hidden="true">NO SIGNAL · HQ and Field are on their own</div>
     <p id="caption" class="caption" role="status" aria-live="polite">Pick a vehicle, then click a square. Or press play.</p>
     <div class="timeline">
       <label for="slider">Timeline</label>
@@ -39,12 +39,13 @@
   </section>
 
   <aside class="side" aria-label="Chain and orders">
-    <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain verified</strong><small id="badgeSub"></small></div></div>
+    <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain intact</strong><small id="badgeSub"></small></div></div>
     <div class="heads">
       <div class="head hq"><b>HQ</b><code id="headHq"></code><small id="cntHq"></small></div>
       <div class="head fd"><b>Field</b><code id="headFd"></code><small id="cntFd"></small></div>
       <p id="sync" class="sync"></p>
     </div>
+    <div id="kchips"></div>
     <h2>Dropped orders <span id="dropCount" class="pill">0</span></h2>
     <ul id="dropped" class="dropped" aria-live="polite"><li class="empty">None yet. Merge after a blackout.</li></ul>
     <h2>Fleet</h2>

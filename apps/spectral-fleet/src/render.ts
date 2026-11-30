@@ -101,7 +101,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, f: Fra
     ctx.shadowColor = col; ctx.shadowBlur = e.id === f.selected ? 18 : 8;
     ctx.beginPath(); ctx.arc(cx, cy, c * 0.34, 0, 7); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
     ctx.font = `${c * 0.36}px serif`; ctx.fillStyle = col; ctx.fillText(GLYPH[kind(e.id)] ?? "●", cx, cy + 1);
-    ctx.font = `600 ${Math.max(8, c * 0.2)}px system-ui`; ctx.fillStyle = "#ece6d6"; ctx.fillText(e.id, cx, cy + c * 0.5);
+    ctx.font = `700 ${Math.max(10, c * 0.26)}px system-ui`; ctx.fillStyle = "#ece6d6"; ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(e.id, cx, cy + c * 0.52); ctx.shadowBlur = 0;
   }
 
   // fog, ghosts, vignette

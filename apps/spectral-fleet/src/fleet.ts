@@ -38,3 +38,11 @@ export const fleetReducer: Reducer<FleetState> = (s, e: EventBody) => {
 
 export const vehicleKind = (id: string) =>
   id.startsWith("amb") ? "Ambulance" : id.startsWith("drn") ? "Supply drone" : id.startsWith("tri") ? "Triage unit" : id.startsWith("rsc") ? "Rescue crew" : "Hearse-medic";
+
+/** Why fleetReducer refused an event, in plain words. Used by reconcile for the Dropped orders cards. */
+export const explainFleet = (s: FleetState, e: EventBody): string => {
+  const x = e.payload.x, y = e.payload.y;
+  if (Number.isInteger(x) && Number.isInteger(y) && s.blocked[cellKey(x as number, y as number)]) return "road closed";
+  if (e.type === "move" || e.type === "spawn") return "square taken";
+  return "not allowed";
+};
