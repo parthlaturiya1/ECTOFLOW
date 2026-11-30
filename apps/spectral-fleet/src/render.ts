@@ -14,7 +14,9 @@ const GLYPH: Record<string, string> = { amb: "🚑", drn: "🛸", tri: "✚", rs
 const COLOR: Record<string, string> = { amb: "#ff6b6b", drn: "#a78bfa", tri: "#5cffb0", rsc: "#ffb347" };
 const kind = (id: string) => id.slice(0, 3);
 
-const pos = new Map<string, { x: number; y: number; trail: { x: number; y: number }[] }>();
+// Vehicle tween: each move eases from the old square to the new one in TWEEN seconds.
+const TWEEN = 0.25;
+const pos = new Map<string, { x: number; y: number; fx: number; fy: number; tx: number; ty: number; t0: number; trail: { x: number; y: number }[] }>();
 const fogSeed = [0.1, 0.35, 0.6, 0.85].map((a, i) => ({ a, s: 0.6 + i * 0.25 }));
 
 export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, f: Frame): void {
@@ -35,6 +37,13 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, f: Fra
   for (let x = 0; x <= W; x++) { ctx.moveTo(x * c, 0); ctx.lineTo(x * c, h); }
   for (let y = 0; y <= H; y++) { ctx.moveTo(0, y * c); ctx.lineTo(w, y * c); }
   ctx.stroke(); ctx.shadowBlur = 0;
+
+  // sector labels on the grid edges: letters along the top, numbers down the left (A1 is top-left)
+  ctx.font = `600 ${Math.max(12, c * 0.3)}px system-ui`; ctx.fillStyle = "#b3afdc"; ctx.globalAlpha = 0.75; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  for (let x = 0; x < W; x++) ctx.fillText(String.fromCharCode(65 + x), x * c + 3, 1);
+  ctx.textBaseline = "bottom";
+  for (let y = 0; y < H; y++) ctx.fillText(String(y + 1), 3, (y + 1) * c - 1);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = 1;
 
   // tombstones for flavour (fixed, tiny)
   ctx.font = `${c * 0.4}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = 0.35;
@@ -82,9 +91,10 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, f: Fra
   for (const id of [...pos.keys()]) if (!ids.has(id)) pos.delete(id);
   for (const e of Object.values(f.state.entities)) {
     let p = pos.get(e.id);
-    if (!p) { p = { x: e.x, y: e.y, trail: [] }; pos.set(e.id, p); }
-    const k = f.reduced ? 1 : 0.14;
-    p.x += (e.x - p.x) * k; p.y += (e.y - p.y) * k;
+    if (!p) { p = { x: e.x, y: e.y, fx: e.x, fy: e.y, tx: e.x, ty: e.y, t0: f.t, trail: [] }; pos.set(e.id, p); }
+    if (p.tx !== e.x || p.ty !== e.y) { p.fx = p.x; p.fy = p.y; p.tx = e.x; p.ty = e.y; p.t0 = f.t; }
+    const u = f.reduced ? 1 : Math.min(1, (f.t - p.t0) / TWEEN), k = 1 - (1 - u) * (1 - u); // ease-out
+    p.x = p.fx + (p.tx - p.fx) * k; p.y = p.fy + (p.ty - p.fy) * k;
     if (!f.reduced && Math.hypot(e.x - p.x, e.y - p.y) > 0.05) { p.trail.push({ x: p.x, y: p.y }); if (p.trail.length > 14) p.trail.shift(); }
     else if (p.trail.length) p.trail.shift();
     const col = COLOR[kind(e.id)] ?? "#fff";
@@ -101,7 +111,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, f: Fra
     ctx.shadowColor = col; ctx.shadowBlur = e.id === f.selected ? 18 : 8;
     ctx.beginPath(); ctx.arc(cx, cy, c * 0.34, 0, 7); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
     ctx.font = `${c * 0.36}px serif`; ctx.fillStyle = col; ctx.fillText(GLYPH[kind(e.id)] ?? "●", cx, cy + 1);
-    ctx.font = `700 ${Math.max(10, c * 0.26)}px system-ui`; ctx.fillStyle = "#ece6d6"; ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(e.id, cx, cy + c * 0.52); ctx.shadowBlur = 0;
+    ctx.font = `700 ${Math.max(12, c * 0.26)}px system-ui`; ctx.fillStyle = "#ece6d6"; ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(e.id, cx, cy + c * 0.52); ctx.shadowBlur = 0;
   }
 
   // fog, ghosts, vignette

@@ -2,6 +2,9 @@
 
 [![ci](https://github.com/parthlaturiya1/ECTOFLOW/actions/workflows/ci.yml/badge.svg)](https://github.com/parthlaturiya1/ECTOFLOW/actions/workflows/ci.yml)
 
+![Spectral Fleet after a merge: banner, ops log, dropped orders](docs/shots/f1-fleet-1280-merged.png)
+![Phantasm Synth with the wake prompt](docs/shots/f1-synth-1280-hero.png)
+
 **The blackout story.** A storm cuts the power. HQ and a field crew can no longer talk. Each keeps sending trucks and writing orders. When the line comes back, the two records disagree. Who is right? EctoFlow keeps both as hash-chained logs, merges them into one order that is the same on both sides, and shows every order it had to refuse, with the reason.
 
 **One kernel, two apps.** The same 413-line kernel (`packages/ectoflow-core`, no DOM, no Node) runs a blackout crisis map (`apps/spectral-fleet`) and a WebAudio ghost synth (`apps/phantasm-synth`). Neither app edits the kernel; a guard fails the build if they do (`scripts/check-app-imports.mjs`, a Kiro hook, and CI).
@@ -11,6 +14,15 @@
 - Orders a reducer refuses are not lost silently: they come back with a reason ("Dropped orders" in the map).
 - Every event is chained by SHA-256, so any edit shows up in `verify`. This is **tamper-evident, not signed**: it shows a log was changed, not who wrote it.
 - The clock rule: merge order is by `ts`, then device, then `seq`. A device with a wrong clock can reorder its own events. This is written down and tested, not hidden.
+
+## Why it matters / who pays
+
+- **Before:** when a storm cuts the network, most dispatch tools stop or lose orders.
+- **After:** every device keeps working offline, then merges with proof of who did what. One 413-line kernel, no server, MIT.
+- **Who would pay:** emergency services, utilities and field-service companies, shipping, humanitarian groups, event crews. An audit trail of who did what is a compliance need for all of them.
+- **Next steps (not built):** signed events, a real street map for the Fleet grid, a pilot with one field team.
+- **What it is not:** not a CRDT library, not a map product, not for real dispatch. The Fleet grid is a training grid.
+- **One measured number:** the Fleet demo merges two logs (17 events, 2 orders dropped) in 1.7 to 20 ms (typically about 6) in Chrome on one laptop (`performance.now()`, shown in the merge banner).
 
 ## Live demo
 
@@ -68,7 +80,7 @@ npm run build -w @ectoflow/power     # rebuilds power/ectoflow-power/server/ecto
 
 Browser smoke scripts (build the app, serve it and drive an installed Chrome; see `docs/B7-REPORT.md` and `docs/B8-REPORT.md`): `npm run smoke -w apps/spectral-fleet`, `npm run smoke -w apps/phantasm-synth`.
 
-Measured on 2026-11-30: 89 tests in 11 files pass. Build sizes: spectral-fleet JS 26.9 kB (11.3 kB gzip), phantasm-synth JS 33.0 kB (13.5 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 767 KB (SDK and kernel inside).
+Measured on 2026-11-30: 94 tests in 11 files pass. Build sizes: spectral-fleet JS 30.0 kB (12.4 kB gzip), phantasm-synth JS 33.6 kB (13.7 kB gzip). Power bundle `server/ectoflow-mcp.mjs`: 767 KB (SDK and kernel inside).
 
 ## The Kiro Power and its 3 tools
 
@@ -93,6 +105,10 @@ Paths stay inside the workspace root (the repo folder, found by its `.kiro` or `
 | Power | Ships the MCP server, steering and a skill as one install | `power/ectoflow-power/POWER.md`, `plugin.json`, `mcp.json`, `steering/using-ectoflow-tools.md`, `skills/ectoflow-logs/SKILL.md` |
 
 The full chain from spec to commit to test names is in `docs/SPEC-TO-CODE.md`.
+
+## Kiro Crew: what really happened
+
+Kiro Crew sessions built and reviewed this project. A lead session dispatched worker sessions one at a time (core, Fleet, Synth, Power, hardening, CI, Pages, this polish round). Each worker started from a brief and reported back, and the lead re-ran the checks before accepting. Review panels scored the work: R0, J1 to J4 (J4 was the Board M gate, 7.6) and the three harsher panels P1 (7.7), P2 (6.4) and P3 (6.8). The panel notes are kept outside this repo (in a `review` folder next to it), so they are described here and not linked. `docs/F1-REPORT.md` maps each panel finding to a fix. Panel scores were given by AI reviewers, not outside judges.
 
 ## Spec requirement to commit and test
 
@@ -127,11 +143,14 @@ Hook commands say `npm test`, not `npm.cmd`, so they run on Windows, Mac and Lin
 
 - **Not signed.** Anyone can rebuild a whole chain with new hashes. The head hash must be shared another way to catch that. A cut-short log is caught only when you check against the real head.
 - **Clock rule.** `reconcile` sorts by `ts`, then device, then the writer's own `seq`. A device with a wrong clock can reorder events. This is written in `.kiro/specs/ectoflow-core/design.md` and pinned by a test.
+- **Lying clock.** Order uses a claimed `ts` and a device name. A device with no signature can win a conflict by claiming an earlier time, or by naming itself `a` to win ties. Signing events would fix it; it is not built.
+- **`verify` ignores unknown fields.** A bare `verify()` does not check extra keys on an event (they are not in the hash). `parseLog` strips them, so the apps are safe. Code that calls `verify` directly should parse first.
 - **Checkpoint state is trusted.** `replayFrom` checks that the checkpoint matches the log, not that its state is right.
 - **Audio unheard.** The synth was never listened to by a person. Tests cover the pure parameter-to-sound map only, not real WebAudio output.
 - **Power not loaded in the IDE.** The three tools are tested over stdio. Nobody has installed the Power in the real Kiro IDE yet (task 9 in `.kiro/specs/ectoflow-power/tasks.md`).
 - The committed power bundle is built by hand (`npm run build -w @ectoflow/power`). The CI workflow rebuilds it and fails if it differs. That workflow has not yet run on GitHub.
-- No Lighthouse or axe run on the apps.
+- No Lighthouse run. axe-core (wcag2a, wcag2aa, wcag21aa, best-practice) found 0 violations on the landing, Fleet and Synth pages at 390x844 and 1280x800 (`scripts/shoot.mjs`, `docs/F1-REPORT.md`).
+- The Power sample path works from the power folder. It has not been tried in the real IDE with the workspace elsewhere.
 
 ## Use as a template
 

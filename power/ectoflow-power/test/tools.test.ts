@@ -31,6 +31,11 @@ describe("input bounds", () => {
   it.each(["../package.json", "..\\..\\x", "C:\\Windows\\win.ini", "/etc/passwd", "", "a\0b"])("rejects path %j", (p) => {
     expect(() => verifyLog(samples, { path: p })).toThrow(ToolError);
   });
+  it("accepts a legal file whose name starts with two dots, still refuses a real parent path", () => {
+    writeFileSync(join(tmp, "..notes.json"), sample("device-a.json"));
+    expect(verifyLog(tmp, { path: "..notes.json" })).toMatchObject({ ok: true, count: 3 });
+    expect(() => verifyLog(tmp, { path: "../x.json" })).toThrow(/outside the workspace root/);
+  });
   it("rejects a non-string path", () => {
     expect(() => verifyLog(samples, { path: 5 as unknown as string })).toThrow(ToolError);
   });

@@ -18,6 +18,20 @@ describe("dropped order reasons", () => {
   });
 });
 
+describe("merge moment", () => {
+  it("records real time, joined events, dropped orders and reasons on reconnect, and clears on the next blackout", () => {
+    const e = run(12000);
+    expect(e.lastMerge).toBeNull();
+    const r = run(26000);
+    expect(r.lastMerge).toMatchObject({ dropped: 2, joined: r.logs.hq.length });
+    expect(r.lastMerge!.ms).toBeGreaterThanOrEqual(0);
+    expect(r.lastMerge!.ms).toBeLessThan(2000);
+    expect(r.lastMerge!.reasons.sort()).toEqual(["road closed", "square taken"]);
+    r.setBlackout(true);
+    expect(r.lastMerge).toBeNull();
+  });
+});
+
 describe("demo script", () => {
   it("is sorted, fits in 40 s", () => {
     const ts = DEMO_SCRIPT.map((s) => s.t);

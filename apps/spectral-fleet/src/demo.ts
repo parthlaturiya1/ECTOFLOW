@@ -18,7 +18,7 @@ export const DEMO_SCRIPT: readonly Step[] = [
   block(2500, "hq", 6, 3, "HQ closes the old bridge road."), block(2800, "hq", 6, 4), block(3100, "hq", 6, 5),
   move(5000, "hq", "amb-1", 4, 2, "enroute", "Both devices online: one shared chain."),
   move(7000, "hq", "tri-1", 7, 6), move(9000, "hq", "drn-1", 9, 2),
-  { t: 12000, kind: "blackout", caption: "BLACKOUT. HQ and Field stop talking. Each keeps its own chain." },
+  { t: 12000, kind: "blackout", caption: "NO SIGNAL. BLACKOUT. HQ and Field stop talking. Each keeps its own chain." },
   block(14500, "field", 8, 4, "Field: the second bridge collapses. HQ cannot know."),
   move(16000, "hq", "drn-1", 8, 4, "enroute", "HQ sends the drone over that bridge."),
   move(17500, "hq", "tri-1", 10, 6, "enroute", "HQ sends triage to a corner."),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { head, verify, replay, type EventBody } from "@ectoflow/core";
-import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz, PRESETS } from "../src/synth";
+import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz, PRESETS, FB_MAX, SCALE, snapToScale, waveName } from "../src/synth";
 import { Session, demoScript, DEMO_MS, exportPreset, importPreset, provenance, runDemo, stateAtSeq } from "../src/session";
 
 const ev = (type: string, payload: Record<string, number | string>, ts = 1): EventBody => ({ ts, device: "t", type, payload });
@@ -41,6 +41,30 @@ describe("audio mapping (pure)", () => {
     const bottom = toAudio({ ...initial, pad: { x: 0.5, y: 1, down: true } }).cutoff;
     expect(top).toBeGreaterThan(bottom);
     expect(toAudio(initial).voices).toEqual([]);
+  });
+});
+
+describe("sound design", () => {
+  it("clamps delay feedback at 0.7 for every preset and every raw value", () => {
+    for (const v of [0, 0.5, 1]) expect(toAudio(reducer(initial, ev("param", { id: "delayFb", value: v }))).feedback).toBeLessThanOrEqual(FB_MAX);
+    for (const n of PRESET_NAMES) expect(toAudio(reducer(initial, ev("preset", { name: n }))).feedback).toBeLessThanOrEqual(0.7);
+    expect(FB_MAX).toBe(0.7);
+  });
+  it("locks the pad to C minor pentatonic across the whole pad", () => {
+    for (let i = 0; i <= 200; i++) {
+      const hz = toAudio({ ...initial, pad: { x: i / 200, y: 0.5, down: true } }).voices[0].hz;
+      const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+      expect(SCALE).toContain(midi % 12);
+      expect(midiHz(midi)).toBeCloseTo(hz, 6);
+    }
+    expect(snapToScale(49)).toBe(48); // C#3 snaps to C3
+  });
+  it("gives each preset its own attack and names waveforms", () => {
+    const att = (n: string) => toAudio(reducer(initial, ev("preset", { name: n }))).attack;
+    expect(att("Haunted Bell")).toBeCloseTo(0.005, 3);
+    expect(att("Crypt Organ")).toBeCloseTo(0.02, 2);
+    expect(att("Theremin Ghost")).toBeGreaterThan(0.3);
+    expect([0, 0.3, 0.6, 0.9].map(waveName)).toEqual(["sine", "triangle", "sawtooth", "square"]);
   });
 });
 

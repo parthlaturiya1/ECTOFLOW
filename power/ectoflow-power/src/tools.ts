@@ -1,5 +1,5 @@
 import { existsSync, realpathSync, statSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, basename, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { head, parseLog, reconcile, serialize, KERNEL_INFO } from "@ectoflow/core";
 import type { Log } from "@ectoflow/core";
 
@@ -35,7 +35,8 @@ function inside(root: string, p: unknown, alt?: string): string {
   let probe = full;
   while (!existsSync(probe)) probe = dirname(probe);
   const rel = relative(realRoot, realpathSync(probe));
-  if (rel.startsWith("..") || isAbsolute(rel)) throw new ToolError(`path is outside the workspace root: ${p}`);
+  // Compare path parts: a file named "..notes.json" is legal, "../x" is not.
+  if (rel.split(sep)[0] === ".." || isAbsolute(rel)) throw new ToolError(`path is outside the workspace root: ${p}`);
   return join(realpathSync(probe), relative(probe, full));
 }
 function loadLog(root: string, p: unknown, alt?: string): Log {

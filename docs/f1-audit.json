@@ -1,0 +1,311 @@
+{
+ "landing-390": {
+  "sw": 390,
+  "iw": 390,
+  "main": true,
+  "skip": true,
+  "lang": "en",
+  "h1": 1,
+  "ogImage": "https://parthlaturiya1.github.io/ECTOFLOW/img/og.png",
+  "desc": true,
+  "card": "summary_large_image",
+  "theme": true,
+  "smallText": [],
+  "tap": [
+   [
+    "Skip to main conte",
+    156,
+    26
+   ],
+   [
+    "4 specs",
+    57,
+    26
+   ],
+   [
+    "Steering",
+    67,
+    26
+   ],
+   [
+    "4 v1 hooks",
+    86,
+    26
+   ],
+   [
+    "A Kiro Power",
+    104,
+    26
+   ],
+   [
+    "source on GitHub",
+    116,
+    20
+   ]
+  ],
+  "axe": [],
+  "consoleErrors": []
+ },
+ "fleet-390": {
+  "sw": 390,
+  "iw": 390,
+  "main": true,
+  "skip": true,
+  "lang": "en",
+  "h1": 1,
+  "ogImage": "https://parthlaturiya1.github.io/ECTOFLOW/img/og.png",
+  "desc": true,
+  "card": "summary_large_image",
+  "theme": true,
+  "smallText": [],
+  "tap": [
+   [
+    "Skip to the map",
+    105,
+    22
+   ],
+   [
+    "importLog",
+    183,
+    38
+   ]
+  ],
+  "axe": [],
+  "mergeBanner": "Merged in 20.2 ms · 17 events joined · 2 conflicts, 2 orders dropped (road closed, square taken)",
+  "ops": 17,
+  "consoleErrors": []
+ },
+ "synth-390": {
+  "sw": 390,
+  "iw": 390,
+  "main": true,
+  "skip": true,
+  "lang": "en",
+  "h1": 1,
+  "ogImage": "https://parthlaturiya1.github.io/ECTOFLOW/img/og.png",
+  "desc": true,
+  "card": "summary_large_image",
+  "theme": true,
+  "smallText": [],
+  "tap": [
+   [
+    "Skip to the seance",
+    150,
+    22
+   ]
+  ],
+  "axe": [],
+  "consoleErrors": []
+ },
+ "landing-1280": {
+  "sw": 1265,
+  "iw": 1280,
+  "main": true,
+  "skip": true,
+  "lang": "en",
+  "h1": 1,
+  "ogImage": "https://parthlaturiya1.github.io/ECTOFLOW/img/og.png",
+  "desc": true,
+  "card": "summary_large_image",
+  "theme": true,
+  "smallText": [],
+  "tap": [
+   [
+    "Skip to main conte",
+    156,
+    26
+   ],
+   [
+    "4 specs",
+    57,
+    26
+   ],
+   [
+    "Steering",
+    67,
+    26
+   ],
+   [
+    "4 v1 hooks",
+    86,
+    26
+   ],
+   [
+    "A Kiro Power",
+    104,
+    26
+   ],
+   [
+    "source on GitHub",
+    116,
+    20
+   ]
+  ],
+  "axe": [],
+  "consoleErrors": []
+ },
+ "fleet-1280": {
+  "sw": 1280,
+  "iw": 1280,
+  "main": true,
+  "skip": true,
+  "lang": "en",
+  "h1": 1,
+  "ogImage": "https://parthlaturiya1.github.io/ECTOFLOW/img/og.png",
+  "desc": true,
+  "card": "summary_large_image",
+  "theme": true,
+  "smallText": [],
+  "tap": [
+   [
+    "Skip to the map",
+    105,
+    22
+   ],
+   [
+    "devHq",
+    54,
+    38
+   ],
+   [
+    "devField",
+    64,
+    38
+   ],
+   [
+    "slider",
+    671,
+    28
+   ],
+   [
+    "live",
+    47,
+    34
+   ],
+   [
+    "amb-1 · Ambulance4",
+    167,
+    29
+   ],
+   [
+    "drn-1 · Supply dro",
+    167,
+    29
+   ],
+   [
+    "tri-1 · Triage uni",
+    167,
+    29
+   ],
+   [
+    "rsc-1 · Rescue cre",
+    167,
+    29
+   ],
+   [
+    "amb-2 · Ambulance1",
+    167,
+    29
+   ],
+   [
+    "tamper",
+    340,
+    35
+   ],
+   [
+    "manifest",
+    340,
+    36
+   ]
+  ],
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "first": ".kernel-chips > code:nth-child(2)",
+    "why": "Element has insufficient color contrast of 1.78 (foreground color: #7b779a, background color: #295d4c, font size: 9.8pt (13px), font weight: normal). Expected c"
+   }
+  ],
+  "mergeBanner": "Merged in 4.4 ms · 17 events joined · 2 conflicts, 2 orders dropped (road closed, square taken)",
+  "ops": 17,
+  "consoleErrors": []
+ },
+ "synth-1280": {
+  "sw": 1280,
+  "iw": 1280,
+  "main": true,
+  "skip": true,
+  "lang": "en",
+  "h1": 1,
+  "ogImage": "https://parthlaturiya1.github.io/ECTOFLOW/img/og.png",
+  "desc": true,
+  "card": "summary_large_image",
+  "theme": true,
+  "smallText": [],
+  "tap": [
+   [
+    "Skip to the seance",
+    150,
+    22
+   ],
+   [
+    "volume",
+    129,
+    16
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ],
+   [
+    "BUTTON",
+    39,
+    30
+   ]
+  ],
+  "axe": [],
+  "consoleErrors": []
+ }
+}
