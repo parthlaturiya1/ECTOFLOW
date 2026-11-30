@@ -1,6 +1,7 @@
 import { verify, type Log } from "@ectoflow/core";
 import { AudioEngine } from "./audio";
-import { exportPreset, importPreset, provenance, Session, stateAtSeq, stateAtTs, demoScript, DEMO_MS } from "./session";
+import { exportPreset, importPreset, provenance, Session, stateAtSeq, stateAtTs, demoScript, DEMO_MS, kernelHook } from "./session";
+import { mountKernelBadge } from "./kernelBadge";
 import { keyNote, PRESET_NAMES, type ParamId, type SynthState } from "./synth";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,9 +14,12 @@ let viewState: SynthState = session.state;
 let replayStart = 0;
 let demo: { start: number; idx: number; steps: ReturnType<typeof demoScript> } | null = null;
 let tampered = false;
-let badge = { ok: true, txt: "Chain verified", sub: "" };
+let badge = { ok: true, txt: "Chain intact", sub: "" };
 let dirty = true, badgeDirty = true;
 let lastBadge = 0;
+
+const kernel = mountKernelBadge($("kfoot"), $("kchips"));
+kernelHook.call = (fn) => kernel.lit(fn);
 
 const short = (h: string) => (h ? h.slice(0, 10) + "..." + h.slice(-6) : "(empty)");
 const msg = (t = "") => { $("msg").textContent = t; };
@@ -30,8 +34,20 @@ async function ensureAudio(): Promise<boolean> {
   engine.apply(session.state);
   return engine.running;
 }
-addEventListener("pointerdown", () => { void ensureAudio(); }, { capture: true });
-addEventListener("keydown", () => { void ensureAudio(); }, { capture: true });
+// sound state: the pill shows it. userMuted stops other taps from turning sound back on.
+let userMuted = false;
+function soundUi() {
+  const on = !!engine?.running && !userMuted;
+  $("wakeTxt").textContent = on ? "Sound on" : userMuted ? "Sound off. Tap to turn on" : "Tap to wake the ghosts";
+  $("wakeIcon").textContent = on ? "\u{1F50A}" : "\u{1F507}";
+  $("wakeBtn").setAttribute("aria-pressed", String(on)); $("wakeBtn").classList.toggle("on", on);
+}
+// touchend and click count as user gestures on iOS Safari; pointerdown does not always
+const gesture = (e: Event) => {
+  if (userMuted || (e.target as Element | null)?.closest?.("#wakeBtn")) return; // the pill has its own handler
+  void ensureAudio().then(soundUi);
+};
+for (const ev of ["pointerdown", "touchend", "click", "keydown"]) addEventListener(ev, gesture, { capture: true });
 
 // ---------- session wiring ----------
 function bind(s: Session) {
@@ -188,15 +204,16 @@ function demoTick() {
 }
 $("demo").addEventListener("click", () => { void ensureAudio().then((ok) => startDemo(ok)); });
 
-// ---------- wake overlay ----------
-const wake = $("wake");
-const wakeOff = () => { wake.hidden = true; $("pad").focus({ preventScroll: true }); };
+// ---------- wake pill (never blocks the app; the silent demo starts at once) ----------
+const isDemoUrl = new URLSearchParams(location.search).get("demo") === "synth";
+let demoWithSound = false;
 $("wakeBtn").addEventListener("click", async () => {
-  const ok = await ensureAudio(); wakeOff();
-  if (new URLSearchParams(location.search).get("demo") === "synth") startDemo(ok);
+  if (engine?.running && !userMuted) { userMuted = true; await engine.mute(); soundUi(); return; }
+  userMuted = false; const ok = await ensureAudio(); soundUi();
+  if (ok && isDemoUrl && !demoWithSound) { demoWithSound = true; startDemo(true); }
 });
-$("silentBtn").addEventListener("click", wakeOff);
-if (new URLSearchParams(location.search).get("demo") === "synth") startDemo(false);
+if (isDemoUrl) startDemo(false);
+soundUi();
 
 // ---------- export / import / tamper ----------
 $("export").addEventListener("click", () => {
@@ -212,11 +229,11 @@ $<HTMLInputElement>("import").addEventListener("change", async (e) => {
   (e.target as HTMLInputElement).value = "";
   if (!r.ok) { badge = { ok: false, txt: "Tampered or invalid: refused", sub: r.reason }; msg("Import refused: " + r.reason); renderBadge(); return; }
   demo = null; tampered = false; goLive(); bind(new Session(r.log));
-  badge = { ok: true, txt: "Imported: verified", sub: `head ${short(r.head)}` }; msg(`Loaded ${r.log.length} events. Press Replay session to hear it.`);
+  badge = { ok: true, txt: "Imported: chain intact", sub: `head ${short(r.head)}` }; msg(`Loaded ${r.log.length} events. Press Replay session to hear it.`);
   badgeDirty = false; renderBadge(); dirty = true;
 });
 $("tamper").addEventListener("click", () => {
-  tampered = !tampered; badgeDirty = true; lastBadge = 0;
+  tampered = !tampered; badgeDirty = true; lastBadge = 0; kernel.lit("verify");
   msg(tampered ? "One event was changed in a copy. The chain now fails." : "Restored.");
 });
 function currentLog(): unknown {
@@ -227,7 +244,7 @@ function currentLog(): unknown {
 }
 function refreshBadge() {
   const v = verify(currentLog() as Log);
-  badge = v.ok ? { ok: true, txt: "Chain verified", sub: tampered ? "" : "every event links to the one before" }
+  badge = v.ok ? { ok: true, txt: "Chain intact", sub: tampered ? "" : "every event links to the one before" }
     : { ok: false, txt: "TAMPERED", sub: `chain breaks at event ${v.index + 1}: ${v.reason}` };
   renderBadge();
 }
@@ -249,6 +266,7 @@ function render() {
   orb.style.left = s.pad.x * 100 + "%"; orb.style.top = s.pad.y * 100 + "%";
   pad.classList.toggle("down", s.pad.down);
   $("padState").textContent = `x ${s.pad.x.toFixed(2)}  y ${s.pad.y.toFixed(2)}`;
+  kernel.footer(log);
   $("head").textContent = short(session.store.head()); $("count").textContent = `${log.length} events`;
   slider.max = String(Math.max(0, log.length - 1));
   if (mode === "live") slider.value = slider.max;
@@ -305,7 +323,6 @@ function frame(t: number) {
 }
 requestAnimationFrame(frame);
 
-// test hook for screenshots: ?demo=synth&at=15000&shot=1 jumps the demo to 15 s (silent) and hides the wake overlay
-if (new URLSearchParams(location.search).has("shot")) wakeOff();
+// test hook for screenshots: ?demo=synth&at=15000 jumps the silent demo to 15 s
 const at = Number(new URLSearchParams(location.search).get("at"));
 if (at > 0) (demo as { start: number } | null)!.start -= at;

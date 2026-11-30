@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { head, verify, replay, type EventBody } from "@ectoflow/core";
-import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz } from "../src/synth";
+import { initial, reducer, toAudio, MASTER_CAP, PRESET_NAMES, midiHz, PRESETS } from "../src/synth";
 import { Session, demoScript, DEMO_MS, exportPreset, importPreset, provenance, runDemo, stateAtSeq } from "../src/session";
 
 const ev = (type: string, payload: Record<string, number | string>, ts = 1): EventBody => ({ ts, device: "t", type, payload });
@@ -94,5 +94,28 @@ describe("session, replay, presets", () => {
     s2.param("cutoff", 0.2);
     expect(verify(s2.store.log()).ok).toBe(true);
     expect(s2.store.log().length).toBe(r.log.length + 1);
+  });
+});
+
+describe("audio safety (cannot be heard here, so it is checked as numbers)", () => {
+  it("master gain never exceeds the cap for any preset at any volume, and notes release without a click", () => {
+    for (const name of PRESET_NAMES) {
+      expect(Object.keys(PRESETS[name])).not.toContain("volume");
+      for (const vol of [0, 0.5, 1]) {
+        let s = reducer(initial, ev("preset", { name }));
+        s = reducer(s, ev("param", { id: "volume", value: vol }));
+        const m = toAudio(s);
+        expect(m.master).toBeLessThanOrEqual(MASTER_CAP);
+        expect(m.release).toBeGreaterThanOrEqual(0.03); // a ramp of 30 ms or more
+        expect(m.attack).toBeGreaterThanOrEqual(0.005);
+      }
+    }
+  });
+  it("only accepted events enter the log (dispatchIfAccepted)", () => {
+    const s = new Session();
+    expect(s.noteOff(60)).toBe(false);
+    expect(s.noteOn(60)).toBe(true);
+    expect(s.noteOn(60)).toBe(false);
+    expect(s.store.log().length).toBe(1);
   });
 });

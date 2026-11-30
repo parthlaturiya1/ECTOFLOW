@@ -1,5 +1,5 @@
 // WebAudio engine. The only file with an AudioContext. It makes sound from toAudio(state); it holds no app logic.
-import { toAudio, type SynthState } from "./synth";
+import { toAudio, MASTER_CAP, type SynthState } from "./synth";
 
 interface Live { o1: OscillatorNode; o2: OscillatorNode; g: GainNode; hz: number; released: boolean }
 
@@ -30,6 +30,13 @@ export class AudioEngine {
 
   get running() { return this.ctx.state === "running"; }
   async unlock() { if (this.ctx.state !== "running") await this.ctx.resume(); }
+  /** Fade the master to 0 first so the stop does not click, then suspend the context. */
+  async mute() {
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+    await new Promise((r) => setTimeout(r, 150));
+    await this.ctx.suspend();
+  }
 
   /** Make the sound match the state. Safe to call often. `mute` silences notes (used while scrubbing). */
   apply(s: SynthState, mute = false) {
@@ -40,7 +47,7 @@ export class AudioEngine {
     this.fb.gain.setTargetAtTime(m.feedback, t, 0.05);
     this.wet.gain.setTargetAtTime(m.mix, t, 0.05);
     this.dry.gain.setTargetAtTime(1 - m.mix * 0.5, t, 0.05);
-    this.master.gain.setTargetAtTime(m.master, t, 0.03);
+    this.master.gain.setTargetAtTime(Math.min(m.master, MASTER_CAP), t, 0.03); // hard cap, even if the map changes
     const want = new Map(mute ? [] : m.voices.map((v) => [v.key, v.hz] as const));
     for (const [k, v] of this.live) if (!want.has(k) && !v.released) this.release(k, v, m.release);
     for (const [k, hz] of want) {

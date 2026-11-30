@@ -5,24 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <title>Phantasm Synth - EctoFlow spectral synthesizer</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%2354f0d0'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
 <a class="skip" href="#pad">Skip to the seance pad</a>
-<div id="wake" class="wake" role="dialog" aria-modal="true" aria-labelledby="wakeTitle">
-  <div class="wakebox">
-    <h2 id="wakeTitle">PHANTASM SYNTH</h2>
-    <p>Every knob, touch and note is a hash-chained event.</p>
-    <button id="wakeBtn" class="big">Tap to wake the ghosts</button>
-    <p class="small">Sound starts quiet. Use the volume slider any time.</p>
-    <button id="silentBtn" class="linkbtn">Look around without sound</button>
-  </div>
-</div>
-
 <header class="top">
   <div class="brand"><h1>PHANTASM SYNTH</h1><p>A synthesizer whose every touch is a verifiable event</p></div>
   <div class="controls">
+    <button id="wakeBtn" class="wakepill" aria-pressed="false"><span id="wakeIcon" aria-hidden="true">&#128263;</span> <span id="wakeTxt">Tap to wake the ghosts</span></button>
     <div class="presets" role="group" aria-label="Spooky sounds" id="presets"></div>
     <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Master volume" /></label>
     <button id="demo" class="ghostbtn">Play 30 s demo</button>
@@ -44,7 +35,7 @@
   </section>
 
   <aside class="side" aria-label="Session log">
-    <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain verified</strong><small id="badgeSub"></small></div></div>
+    <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain intact</strong><small id="badgeSub"></small></div></div>
     <div class="head"><b>Head</b><code id="head"></code><small id="count"></small></div>
     <div class="timeline">
       <label for="slider">Scrub the session</label>
@@ -58,12 +49,14 @@
       <button id="export" class="gold">Export Halloween Soundscape Preset (.json)</button>
       <label class="ghostbtn filebtn">Import preset<input id="import" type="file" accept=".json,application/json" /></label>
     </div>
-    <p class="small">Hash-chained and tamper-evident. Not signed.</p>
+    <div id="kchips"></div>
+    <p class="small">Hash-chained and tamper-evident, not signed.</p>
     <p id="msg" class="msg" role="alert"></p>
     <h2>Preset provenance</h2>
     <ol id="prov" class="prov"></ol>
   </aside>
 </main>
+<div id="kfoot"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

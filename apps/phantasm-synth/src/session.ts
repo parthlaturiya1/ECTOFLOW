@@ -3,6 +3,8 @@ import { createStore, head, parseLog, replayUntil, serialize, verify, type Event
 import { initial, reducer, q, type SynthState } from "./synth";
 
 export const DEVICE = "phantasm";
+/** The UI sets call to light a kernel chip whenever a kernel function runs here. */
+export const kernelHook: { call: (fn: "verify" | "replayUntil" | "parseLog") => void } = { call: () => {} };
 export const PRESET_FORMAT = "ectoflow-halloween-soundscape/1";
 
 export class Session {
@@ -18,12 +20,10 @@ export class Session {
   get state() { return this.store.getState(); }
   now() { return Math.round(performance.now() - this.t0); }
 
-  /** The store logs rejected events too, so check first: only accepted events enter the log. */
+  /** Only events the reducer accepts enter the log (kernel dispatchIfAccepted). */
   send(type: string, payload: { [k: string]: number | string }, ts = this.now()): boolean {
     const body: EventBody = { ts, device: DEVICE, type, payload, ...(type.startsWith("note") ? { nonce: String(this.nonce++) } : {}) };
-    if (reducer(this.state, body) === this.state) return false;
-    this.store.dispatch(body);
-    return true;
+    return this.store.dispatchIfAccepted(body) !== null;
   }
   param(id: string, v: number) { return this.send("param", { id, value: q(v) }); }
   pad(x: number, y: number, down: boolean) { return this.send("pad", { x: q(x), y: q(y), down: down ? 1 : 0 }); }
@@ -33,8 +33,8 @@ export class Session {
 }
 
 /** State after the first `seq + 1` events (seq -1 = empty). Uses the kernel's replayUntil. */
-export const stateAtSeq = (log: Log, seq: number): SynthState => replayUntil(log, reducer, initial, { seq });
-export const stateAtTs = (log: Log, ts: number): SynthState => replayUntil(log, reducer, initial, { ts });
+export const stateAtSeq = (log: Log, seq: number): SynthState => (kernelHook.call("replayUntil"), replayUntil(log, reducer, initial, { seq }));
+export const stateAtTs = (log: Log, ts: number): SynthState => (kernelHook.call("replayUntil"), replayUntil(log, reducer, initial, { ts }));
 
 /** Preset provenance: every preset event in order, with the seq where it happened. */
 export const provenance = (log: Log) =>
@@ -48,7 +48,7 @@ export function exportPreset(log: Log): string {
   const settings = stateAtSeq(log, log.length - 1).params;
   const file = {
     format: PRESET_FORMAT, title: "Halloween Soundscape Preset",
-    note: "Hash-chained and tamper-evident, not signed. Anyone can build a new valid chain.",
+    note: "Hash-chained and tamper-evident, not signed (chain intact is not proof of who made it). Anyone can build a new valid chain.",
     head: head(log), settings, log: JSON.parse(serialize(log)),
   };
   return JSON.stringify(file, null, 1);
@@ -64,8 +64,10 @@ export function importPreset(text: string): ImportResult {
   try { f = JSON.parse(text); } catch { return { ok: false, reason: "not JSON" }; }
   if (!f || typeof f !== "object" || f.format !== PRESET_FORMAT) return { ok: false, reason: "not a Halloween Soundscape Preset" };
   if (typeof f.head !== "string") return { ok: false, reason: "no head hash in file" };
+  kernelHook.call("parseLog");
   const r = parseLog(f.log, f.head);
   if (!r.ok) return { ok: false, reason: `event ${r.index}: ${r.reason}` };
+  kernelHook.call("verify");
   const v = verify(r.log, f.head);
   if (!v.ok) return { ok: false, reason: `event ${v.index}: ${v.reason}` };
   return { ok: true, log: r.log, head: f.head, settings: stateAtSeq(r.log, r.log.length - 1).params };
