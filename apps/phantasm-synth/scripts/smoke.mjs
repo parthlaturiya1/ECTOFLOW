@@ -90,6 +90,15 @@ for (const [w, h, dpr, mobile] of sizes) {
       pill: document.getElementById("wakeTxt").textContent, pillVisible: pill.width > 0 && pill.bottom <= innerHeight + 200, fixedBig,
       text: document.body.innerText });
   })()`));
+  // alive: sample the canvas twice, 1 s apart, during the silent demo
+  const sampleJs = `(() => { const c = document.getElementById("fx"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; const o = []; for (let i = 0; i < d.length; i += 4 * 211) o.push(d[i], d[i + 1], d[i + 2]); return JSON.stringify(o); })()`;
+  const sa = JSON.parse(await evaluate(sampleJs)); await sleep(1000); const sb = JSON.parse(await evaluate(sampleJs));
+  const changed = sa.filter((v, i) => Math.abs(v - sb[i]) > 6).length;
+  check(changed > sa.length * 0.02, `${tag}: canvas changes between two frames 1 s apart (${changed}/${sa.length} samples differ)`);
+  if (w === 390) {
+    const small = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll("button, input:not([type=file]), .filebtn, .key, a")].map(e => { const r = e.getBoundingClientRect(); return { n: (e.id || e.className || e.tagName) + ":" + (e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 18), w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, off: r.right <= 0 || r.bottom <= 0 || r.width === 0 }; }).filter(x => !x.off && (x.w < 40 || x.h < 40)))`));
+    check(small.length === 0, `${tag}: every control is at least 40x40${small.length ? " " + JSON.stringify(small) : ""}`);
+  }
   check(m.sw <= m.iw, `${tag}: no sideways scroll (scrollWidth ${m.sw} <= ${m.iw})`);
   check(/^powered by @ectoflow\/core v\d+\.\d+\.\d+ \u00b7 head [0-9a-f]{8}\u2026[0-9a-f]{6} \u00b7 \d+ events$/.test(m.footer), `${tag}: footer "${m.footer}"`);
   check(m.chips.join(",") === "reconcile,verify,replayUntil,parseLog", `${tag}: kernel chips`);
@@ -99,7 +108,7 @@ for (const [w, h, dpr, mobile] of sizes) {
   check(!/\bverified\b/i.test(m.text.replace(/tamper-evident/gi, "")), `${tag}: no lone "verified" in the UI text`);
   if (w === 1280 && h === 800) check(m.sh <= m.ih, `${tag}: fits without vertical scroll (${m.sh} <= ${m.ih})`);
   else console.log(`info ${tag}: page height ${m.sh}, window ${m.ih}`);
-  if (shots && (w !== 1280 || h === 800)) { await sleep(10_000); await shot("12s"); }
+  if (shots && (w !== 1280 || h === 800)) { await sleep(9_000); await shot("12s"); await sleep(12_000); await shot("25s"); }
   check(errors.length === 0, `${tag}: no console errors${errors.length ? " " + JSON.stringify(errors) : ""}`);
 }
 console.log(fail.length ? `\nSMOKE FAILED (${fail.length})` : "\nSMOKE OK");

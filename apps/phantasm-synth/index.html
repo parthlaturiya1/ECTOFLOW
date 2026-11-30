@@ -11,7 +11,7 @@
 <body>
 <a class="skip" href="#pad">Skip to the seance pad</a>
 <header class="top">
-  <div class="brand"><h1>PHANTASM SYNTH</h1><p>A synthesizer whose every touch is a verifiable event</p></div>
+  <div class="brand"><span class="ghost" aria-hidden="true">&#128123;</span><div><h1>PHANTASM SYNTH</h1><p>A synthesizer whose every touch is a verifiable event</p></div></div>
   <div class="controls">
     <button id="wakeBtn" class="wakepill" aria-pressed="false"><span id="wakeIcon" aria-hidden="true">&#128263;</span> <span id="wakeTxt">Tap to wake the ghosts</span></button>
     <div class="presets" role="group" aria-label="Spooky sounds" id="presets"></div>
@@ -37,6 +37,7 @@
   <aside class="side" aria-label="Session log">
     <div id="badge" class="badge ok" role="status"><span class="dot" aria-hidden="true"></span><div><strong id="badgeTxt">Chain intact</strong><small id="badgeSub"></small></div></div>
     <div class="head"><b>Head</b><code id="head"></code><small id="count"></small></div>
+    <div id="chain" class="chain" aria-hidden="true"></div>
     <div class="timeline">
       <label for="slider">Scrub the session</label>
       <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-describedby="sliderVal" />
@@ -45,8 +46,8 @@
     <div class="actions">
       <button id="replay" class="ghostbtn">Replay session</button>
       <button id="live" class="ghostbtn">Back to live</button>
-      <button id="tamper" class="danger">Tamper test</button>
-      <button id="export" class="gold">Export Halloween Soundscape Preset (.json)</button>
+      <button id="tamper" class="ghostbtn danger">Tamper test</button>
+      <button id="export" class="ghostbtn gold">Export Halloween Soundscape Preset (.json)</button>
       <label class="ghostbtn filebtn">Import preset<input id="import" type="file" accept=".json,application/json" /></label>
     </div>
     <div id="kchips"></div>

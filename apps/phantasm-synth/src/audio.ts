@@ -38,6 +38,14 @@ export class AudioEngine {
     await this.ctx.suspend();
   }
 
+  /** Short fade to silence and release every voice (demo end). The next apply() brings the master back. */
+  fadeOut() {
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setTargetAtTime(0, t, 0.1);
+    for (const [k, v] of this.live) if (!v.released) this.release(k, v, 0.3);
+  }
+
   /** Make the sound match the state. Safe to call often. `mute` silences notes (used while scrubbing). */
   apply(s: SynthState, mute = false) {
     const m = toAudio(s), t = this.ctx.currentTime;
