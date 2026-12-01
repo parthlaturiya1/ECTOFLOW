@@ -147,7 +147,7 @@ Hook commands say `npm test`, not `npm.cmd`, so they run on Windows, Mac and Lin
 - **`verify` ignores unknown fields.** A bare `verify()` does not check extra keys on an event (they are not in the hash). `parseLog` strips them, so the apps are safe. Code that calls `verify` directly should parse first.
 - **Checkpoint state is trusted.** `replayFrom` checks that the checkpoint matches the log, not that its state is right.
 - **Audio unheard.** The synth was never listened to by a person. Tests cover the pure parameter-to-sound map only, not real WebAudio output.
-- **Power not loaded in the IDE.** The three tools are tested over stdio. Nobody has installed the Power in the real Kiro IDE yet (task 9 in `.kiro/specs/ectoflow-power/tasks.md`).
+- **Power checked in the IDE once.** The three tools are tested over stdio. On 2026-11-30 the owner installed the Power in the real Kiro IDE; `verify_log` on `samples/tampered.json` answered "broken at index 1". The first try failed on a path, which led to the workspace-root fix (R12).
 - The committed power bundle is built by hand (`npm run build -w @ectoflow/power`). The CI workflow rebuilds it and fails if it differs. That workflow has not yet run on GitHub.
 - No Lighthouse run. axe-core (wcag2a, wcag2aa, wcag21aa, best-practice) found 0 violations on the landing, Fleet and Synth pages at 390x844 and 1280x800 (`scripts/shoot.mjs`, `docs/F1-REPORT.md`).
 - The Power sample path works from the power folder. It has not been tried in the real IDE with the workspace elsewhere.
